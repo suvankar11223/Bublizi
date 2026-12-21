@@ -7,6 +7,8 @@ interface AuthRequest extends Request {
   user?: {
     id: string;
     email: string;
+    mongoId?: string;
+    userId?: string;
   };
 }
 
@@ -18,7 +20,7 @@ export const requireConversationAccess = async (
 ) => {
   try {
     const { conversationId } = req.params;
-    const userId = req.user?.id;
+    const userId = req.user?.mongoId || (req as any).userId;
 
     if (!userId) {
       return res.status(401).json({ 
@@ -111,7 +113,7 @@ export const requireSelfOnly = (
 ) => {
   try {
     const { userId } = req.params;
-    const currentUserId = req.user?.id;
+    const currentUserId = req.user?.mongoId || (req as any).userId;
 
     if (!currentUserId) {
       return res.status(401).json({ 
