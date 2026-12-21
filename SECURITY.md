@@ -14,8 +14,8 @@
 1. Revoke or rotate it at the provider immediately. Removing the file from the latest commit does not invalidate it.
 2. Update the hosting environment with the replacement value and redeploy the affected service.
 3. Verify the old credential no longer authenticates.
-4. Remove the secret-bearing blobs from every affected Git ref and history, coordinating any force-push with collaborators.
-5. Re-scan the repository and history for remaining credentials.
+4. Re-scan the current tree and repository history for remaining credentials. A history rewrite is generally optional once a revocable credential has been rotated. If policy still requires removal (or the exposed data cannot be made harmless by rotation), use `git-filter-repo` and coordinate the force-push with every collaborator; account for open/closed PR refs, forks, and cached GitHub views.
+5. Enable available secret scanning and push protection, and add a local pre-commit scanner such as Gitleaks.
 
 ## Reporting
 
