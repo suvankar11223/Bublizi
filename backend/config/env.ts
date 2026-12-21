@@ -147,7 +147,7 @@ export const config = {
 
   // CORS
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:8081,http://localhost:19000,http://localhost:19006',
   },
 } as const;
 
