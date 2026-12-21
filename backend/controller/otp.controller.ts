@@ -84,7 +84,8 @@ export const verifyFirebasePhone = async (
       user!.name || ''
     )
 
-    console.log(`[Firebase Auth] ${isNewUser ? 'New' : 'Returning'} user: ${verifiedPhone}`)
+    const maskedPhone = `******${digits.slice(-4)}`;
+    console.log(`[Firebase Auth] ${isNewUser ? 'New' : 'Returning'} user: ${maskedPhone}`)
 
     res.status(200).json({
       success: true,
