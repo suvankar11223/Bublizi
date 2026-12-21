@@ -121,19 +121,15 @@ app.use(smartTimeout);
 
 // CORS configuration for Expo/React Native
 // 🔒 SECURITY FIX: Restrict origins in production
-const allowedOrigins = process.env.NODE_ENV === 'production'
-  ? [
-      'https://yourdomain.com',
-      'https://www.yourdomain.com',
-      'capacitor://localhost', // Mobile app
-      'ionic://localhost',     // Mobile app
-    ]
-  : [
-      'http://localhost:8081',  // Expo dev
-      'http://localhost:19000', // Expo dev
-      'http://localhost:19006', // Expo web
-      '*', // Allow all in development
-    ];
+const configuredOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = configuredOrigins.length > 0
+  ? configuredOrigins
+  : process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:8081', 'http://localhost:19000', 'http://localhost:19006'];
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -150,7 +146,7 @@ app.use(cors({
     }
     
     // In production, check whitelist
-    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       logger.warn('CORS blocked request', { origin });
