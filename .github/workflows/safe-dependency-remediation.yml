@@ -24,7 +24,7 @@ jobs:
         run: npm audit fix || true
       - name: Apply compatible frontend dependency fixes
         working-directory: frontend
-        run: npm audit fix
+        run: npm audit fix || true
       - name: Commit dependency manifests and lockfiles
         run: |
           git config user.name "github-actions[bot]"
