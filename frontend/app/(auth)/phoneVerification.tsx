@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    color: theme.colors.textLight,
+    color: theme.colors.neutral500,
     marginBottom: 20,
   },
   resendButton: {
@@ -252,14 +252,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   resendTextDisabled: {
-    color: theme.colors.textLight,
+    color: theme.colors.neutral500,
   },
   changeNumberButton: {
     alignItems: 'center',
     marginTop: 20,
   },
   changeNumberText: {
-    color: theme.colors.textLight,
+    color: theme.colors.neutral500,
     fontSize: 14,
   },
 });
