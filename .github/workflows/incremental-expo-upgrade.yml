@@ -1,0 +1,64 @@
+name: Incremental Expo SDK upgrade
+
+on:
+  push:
+    branches: [fix/security-hardening]
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade-mobile-sdk:
+    if: contains(github.event.head_commit.message, '[upgrade-expo-sdk58]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/security-hardening
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install current dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Upgrade one SDK at a time and align Expo modules
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          for sdk in 55 56 57 58; do
+            echo "::group::Upgrade to Expo SDK ${sdk}"
+            npm install "expo@^${sdk}.0.0"
+            npx expo install --fix
+            npx expo-doctor@latest
+            npx tsc --noEmit
+            echo "::endgroup::"
+          done
+      - name: Apply non-breaking dependency security fixes
+        working-directory: frontend
+        run: npm audit fix || echo "Some audit findings require a coordinated major upgrade; preserving the successful SDK-aligned install."
+      - name: Final Expo and TypeScript validation
+        working-directory: frontend
+        run: |
+          npx expo-doctor@latest
+          npx expo install --check
+          npx tsc --noEmit
+      - name: Report final dependency audit
+        working-directory: frontend
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities || {}, null, 2)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x => typeof x === 'string' ? x : x.name)}))"
+      - name: Commit upgraded Expo manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/package.json frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: upgrade Bublizi to Expo SDK 58"
+            git pull --rebase origin fix/security-hardening
+            git push origin fix/security-hardening
+          else
+            echo "No dependency changes were produced."
+          fi
