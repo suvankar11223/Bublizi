@@ -45,6 +45,13 @@ export const rateLimitByIP = (action: keyof typeof RATE_LIMITS) => {
 
     const result = await rateLimiter.check(ip, action, config);
 
+    if (result.unavailable) {
+      return res.status(503).json({
+        error: 'RATE_LIMIT_UNAVAILABLE',
+        message: 'Authentication is temporarily unavailable. Please retry shortly.',
+      });
+    }
+
     // Add rate limit headers
     res.setHeader('X-RateLimit-Limit', config.maxRequests);
     res.setHeader('X-RateLimit-Remaining', result.remaining);
@@ -99,6 +106,13 @@ export const rateLimitByEmail = (action: keyof typeof RATE_LIMITS) => {
     const emailKey = email.toLowerCase().trim();
 
     const result = await rateLimiter.check(emailKey, `${action}_email`, config);
+
+    if (result.unavailable) {
+      return res.status(503).json({
+        error: 'RATE_LIMIT_UNAVAILABLE',
+        message: 'Authentication is temporarily unavailable. Please retry shortly.',
+      });
+    }
 
     if (!result.allowed) {
       logger.warn('Rate limit email exceeded', {
