@@ -14,6 +14,7 @@ import Conversation from '../modals/Conversation';
 import { clerkClient } from '@clerk/express';
 import { verifyToken } from '@clerk/backend';
 import { syncClerkUser } from '../services/clerkUserSync.js';
+import User from '../modals/userModal.js';
 import { presenceService } from '../services/presenceService.js';
 
 dotenv.config();
