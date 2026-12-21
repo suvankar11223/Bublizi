@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { validateFileUpload } from '../middleware/validation.js';
+import { isSupportedVoiceAudio } from '../utils/audioValidation.js';
 
 type MiddlewareResult = {
   statusCode: number | null;
@@ -61,3 +62,19 @@ assert.equal(oversized.nextCalled, false);
 assert.equal(oversized.statusCode, 400);
 
 console.log('Voice upload validation tests passed.');
+
+function makeM4aHeader(): Buffer {
+  const buffer = Buffer.alloc(16);
+  buffer.writeUInt32BE(16, 0);
+  buffer.write('ftyp', 4, 'ascii');
+  buffer.write('M4A ', 8, 'ascii');
+  return buffer;
+}
+
+assert.equal(isSupportedVoiceAudio('audio/m4a', makeM4aHeader()), true);
+assert.equal(isSupportedVoiceAudio('audio/mp4', makeM4aHeader()), true);
+assert.equal(isSupportedVoiceAudio('audio/x-m4a', makeM4aHeader()), true);
+assert.equal(isSupportedVoiceAudio('image/png', makeM4aHeader()), false);
+assert.equal(isSupportedVoiceAudio('audio/m4a', Buffer.from('not an audio file')), false);
+
+console.log('Voice recording container signature tests passed.');
