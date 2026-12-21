@@ -1,13 +1,16 @@
 import { Request, Response } from 'express';
 import User from '../modals/userModal.js';
 import { getFirebaseAdmin } from '../config/firebaseAdmin.js';
+import { getAuth } from 'firebase-admin/auth';
 import { generateToken } from '../utils/token.js';
 import { resetPhoneRateLimit } from '../middleware/phoneRateLimit.js';
 import { firebaseCircuitBreaker } from '../utils/circuitBreaker.js';
 
 interface AuthRequest extends Request {
+  userId?: string;
   user?: {
     id: string;
+    mongoId?: string;
     email: string;
     name?: string;
   };
@@ -20,7 +23,7 @@ interface AuthRequest extends Request {
  */
 export const verifyPhoneNumber = async (req: AuthRequest, res: Response): Promise<void> => {
   const { firebaseIdToken } = req.body;
-  const userId = req.user?.id;
+  const userId = req.user?.mongoId || req.userId;
 
   if (!firebaseIdToken) {
     res.status(400).json({ success: false, msg: 'Firebase ID token is required' });
@@ -37,7 +40,7 @@ export const verifyPhoneNumber = async (req: AuthRequest, res: Response): Promis
     const admin = getFirebaseAdmin();
     const decodedToken: any = await firebaseCircuitBreaker.execute(() =>
       Promise.race([
-        admin.auth().verifyIdToken(firebaseIdToken),
+        getAuth(admin).verifyIdToken(firebaseIdToken),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error('Firebase timeout')), 5000)
         ),
