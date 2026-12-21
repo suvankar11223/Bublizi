@@ -7,7 +7,8 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import admin from 'firebase-admin';
+import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 console.log('🔍 Testing Firebase Admin SDK...\n');
 console.log('='.repeat(60));
@@ -54,16 +55,14 @@ async function testFirebase() {
     };
 
     // Initialize Firebase Admin
-    if (admin.apps.length === 0) {
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount as admin.ServiceAccount),
-      });
+    if (getApps().length === 0) {
+      initializeApp({ credential: cert(serviceAccount) });
     }
 
     console.log('\n✅ Firebase Admin SDK initialized successfully');
 
     // Test: Verify project ID
-    const app = admin.app();
+    const app = getApp();
     console.log(`   Project ID: ${serviceAccount.projectId}`);
     console.log(`   Client Email: ${serviceAccount.clientEmail}`);
 
@@ -79,7 +78,7 @@ async function testFirebase() {
     };
 
     try {
-      const response = await admin.messaging().send(testMessage);
+      const response = await getMessaging(app).send(testMessage);
       console.log('✅ Test notification sent successfully');
       console.log(`   Message ID: ${response}`);
     } catch (err: any) {
