@@ -6,7 +6,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
-import { audioService } from '@/services/audioService';
 import { colors, spacingX, spacingY, radius } from '@/constants/theme';
 
 interface Props {
@@ -17,7 +16,6 @@ interface Props {
 }
 
 export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingChange }: Props) {
-  const [isCancelled, setIsCancelled] = useState(false);
   const isCancelledRef = useRef(false);
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingStartTimeRef = useRef(0);
@@ -48,7 +46,6 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
       
       isStartedRef.current = true;
       onRecordingChange(true);
-      setIsCancelled(false);
       isCancelledRef.current = false;
       setRecordingSecs(0);
 
@@ -103,13 +100,11 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
       console.error('[VoiceRecorder] Stop recording error:', err);
       onCancel();
     } finally {
-      setIsCancelled(false);
       isCancelledRef.current = false;
     }
   };
 
   const handleCancel = async () => {
-    setIsCancelled(true);
     isCancelledRef.current = true;
     await stopRecording();
   };
