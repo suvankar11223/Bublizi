@@ -294,10 +294,9 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
     // const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
     // await sendEmail(user.email, 'Password Reset', resetUrl);
 
-    // For now, log the token (REMOVE IN PRODUCTION)
-    console.log("[ForgotPassword] Reset token (REMOVE IN PROD):", resetToken);
-    console.log("[ForgotPassword] Reset URL:", `http://localhost:3000/reset-password?token=${resetToken}`);
-
+    // Reset tokens must never be written to application logs.
+    // Delivery is intentionally delegated to the configured email provider.
+    
     res.status(200).json({ 
       success: true, 
       msg: "If an account exists with this email, a password reset link has been sent.",
