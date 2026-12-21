@@ -27,9 +27,24 @@ const clerkUserCache = new Map<string, {
 }>();
 
 export const initializeSocket = (server: Server): SocketIOServer => {
+  const configuredOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const allowedOrigins = configuredOrigins.length > 0
+    ? configuredOrigins
+    : process.env.NODE_ENV === 'production'
+      ? []
+      : ['http://localhost:8081', 'http://localhost:19000', 'http://localhost:19006'];
+
   const io = new SocketIOServer(server, {
     cors: {
-      origin: "*",
+      origin: (origin, callback) => {
+        // Native clients and server-to-server requests may not send an Origin header.
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        logger.warn('Socket.IO CORS origin rejected', { origin });
+        return callback(new Error('Origin not allowed by CORS'), false);
+      },
       methods: ["GET", "POST"],
       credentials: true,
     },
