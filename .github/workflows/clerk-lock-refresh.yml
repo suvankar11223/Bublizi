@@ -1,4 +1,4 @@
-name: Clerk lockfile refresh
+name: Backend dependency lockfile refresh
 # One-time lockfile regeneration for the supported Clerk Express SDK migration.
 
 on:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve supported Clerk SDK dependencies
+      - name: Resolve supported patched backend dependency versions
         working-directory: backend
         run: npm install --package-lock-only --ignore-scripts
       - name: Commit backend lockfile
@@ -28,7 +28,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/package-lock.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh Clerk SDK lockfile"
+            git commit -m "chore: refresh backend dependency lockfile"
             git pull --rebase origin fix/security-hardening
             git push origin fix/security-hardening
           else
