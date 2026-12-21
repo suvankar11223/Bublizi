@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsx tests/phase-4-simple-test.ts",
+    "test": "tsx tests/phase-4-simple-test.ts && tsx tests/upload-validation.test.ts",
     "dev": "tsx watch index.ts",
     "start": "tsx index.ts",
     "build": "echo 'No build needed - using tsx'",

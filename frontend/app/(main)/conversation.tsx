@@ -33,6 +33,7 @@ import { PinnedMessageBanner } from "@/components/chat/PinnedMessageBanner";
 import { EmojiReactionPicker } from "@/components/chat/EmojiReactionPicker";
 import { ReactionBubble } from "@/components/chat/ReactionBubble";
 import { audioService } from "@/services/audioService";
+import { getApiUrl } from "@/constants";
 import { MessageType } from "@/types";
 import { useAIChat } from '@/hooks/useAIChat';
 import { AITypingIndicator } from '@/components/chat/AITypingIndicator';
@@ -240,10 +241,7 @@ const Conversation = () => {
       console.log('[Conversation] Sending voice message...');
       setLoading(true);
 
-      // Directly use the production URL — no URL manipulation
-      const apiBaseUrl = 'https://chatzi-ilj9.onrender.com';
-      
-      console.log('[Conversation] Uploading to:', `${apiBaseUrl}/api/upload/voice`);
+      const apiBaseUrl = await getApiUrl();
       const { audioUrl } = await audioService.uploadVoice(uri, duration, apiBaseUrl);
 
       console.log('[Conversation] Voice uploaded:', audioUrl);

@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main, fix/security-hardening]
+  push:
+    branches: [main, fix/security-hardening, fix/mobile-sdk58-remediation]
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
       - name: Report dependency audit findings
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x => typeof x === 'string' ? x : x.name)}))"
+          node -e 'const a=require("./npm-audit.json"); let blocking=false; for (const [name,v] of Object.entries(a.vulnerabilities || {})) { const advisories=(v.via || []).filter(x => typeof x === "object").map(x => ({title:x.title,url:x.url,range:x.range,severity:x.severity})); console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,advisories})); if (v.severity === "high" || v.severity === "critical") blocking=true; } if (blocking) process.exit(1);'
       - run: npx tsc --noEmit
       - run: npx expo config --type public
       - run: npx tsx -e "import('./middleware/auth.ts')"
@@ -54,7 +54,7 @@ jobs:
       - name: Report dependency audit findings
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x => typeof x === 'string' ? x : x.name)}))"
+          node -e 'const a=require("./npm-audit.json"); let blocking=false; for (const [name,v] of Object.entries(a.vulnerabilities || {})) { const advisories=(v.via || []).filter(x => typeof x === "object").map(x => ({title:x.title,url:x.url,range:x.range,severity:x.severity})); console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,advisories})); if (v.severity === "high" || v.severity === "critical") blocking=true; } if (blocking) process.exit(1);'
       - run: npx tsc --noEmit
       - run: npx expo-doctor@latest
       - run: npx expo install --check
