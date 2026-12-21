@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { clerkClient } from '@clerk/clerk-sdk-node';
+import { clerkClient } from '@clerk/express';
+import { verifyToken } from '@clerk/backend';
 import User from '../modals/userModal.js';
 
 export const authenticateToken = async (req: Request, res: Response, next: NextFunction) => {
@@ -15,7 +16,7 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
     // Try to verify as Clerk token first
     try {
       // Verify the Clerk session token - simplified approach
-      const payload = await clerkClient.verifyToken(token);
+      const payload = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
       
       if (payload && payload.sub) {
         // Get user from Clerk
