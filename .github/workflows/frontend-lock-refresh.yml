@@ -1,4 +1,5 @@
 name: Frontend lockfile refresh
+# One-time lockfile regeneration after removing unused expo-firebase-recaptcha.
 
 on:
   push:
