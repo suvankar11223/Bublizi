@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { audioService } from '@/services/audioService';
 import { colors, spacingX, spacingY, radius } from '@/constants/theme';
 
@@ -17,6 +18,9 @@ interface Props {
 
 export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingChange }: Props) {
   const [isCancelled, setIsCancelled] = useState(false);
+  const isCancelledRef = useRef(false);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recordingStartTimeRef = useRef(0);
   const [recordingSecs, setRecordingSecs] = useState(0);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -33,11 +37,19 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
     
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await audioService.startRecording();
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        throw new Error('Audio recording permission not granted');
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
+      recordingStartTimeRef.current = Date.now();
       
       isStartedRef.current = true;
       onRecordingChange(true);
       setIsCancelled(false);
+      isCancelledRef.current = false;
       setRecordingSecs(0);
 
       Animated.loop(
@@ -72,29 +84,33 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
     isStartedRef.current = false;
     onRecordingChange(false);
 
-    if (isCancelled) {
-      await audioService.cancelRecording();
-      setIsCancelled(false);
-      onCancel();
-      return;
-    }
+    const cancelled = isCancelledRef.current;
 
     try {
-      const { uri, duration } = await audioService.stopRecording();
-      if (duration < 1) {
-        // Too short — just discard, don't call cancelRecording (already stopped)
+      await audioRecorder.stop();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+
+      const uri = audioRecorder.uri;
+      const duration = Math.floor((Date.now() - recordingStartTimeRef.current) / 1000);
+
+      if (cancelled || !uri || duration < 1) {
         onCancel();
         return;
       }
+
       onVoiceSend(uri, duration);
     } catch (err) {
       console.error('[VoiceRecorder] Stop recording error:', err);
       onCancel();
+    } finally {
+      setIsCancelled(false);
+      isCancelledRef.current = false;
     }
   };
 
   const handleCancel = async () => {
     setIsCancelled(true);
+    isCancelledRef.current = true;
     await stopRecording();
   };
 
