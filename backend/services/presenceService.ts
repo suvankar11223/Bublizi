@@ -14,6 +14,10 @@ const HEARTBEAT_INTERVAL = 15000; // 15 seconds
 export class PresenceService {
   private heartbeatIntervals: Map<string, NodeJS.Timeout> = new Map();
 
+  private heartbeatKey(userId: string, socketId: string): string {
+    return `${userId}:${socketId}`;
+  }
+
   /**
    * Mark user as online
    */
@@ -107,35 +111,33 @@ export class PresenceService {
    * Start heartbeat for user to keep presence alive
    */
   startHeartbeat(userId: string, socketId: string): void {
-    // Clear existing heartbeat if any
-    this.stopHeartbeat(userId);
+    const key = this.heartbeatKey(userId, socketId);
+    this.stopHeartbeat(userId, socketId);
 
     const interval = setInterval(async () => {
       try {
         await this.setOnline(userId, socketId);
       } catch (error: any) {
-        logger.error('Heartbeat failed', {
-          error: error.message,
-          userId,
-        });
+        logger.error('Heartbeat failed', { error: error.message, userId, socketId });
       }
     }, HEARTBEAT_INTERVAL);
 
-    this.heartbeatIntervals.set(userId, interval);
-    
-    logger.debug('Heartbeat started', { userId, interval: HEARTBEAT_INTERVAL });
+    this.heartbeatIntervals.set(key, interval);
+    logger.debug('Heartbeat started', { userId, socketId, interval: HEARTBEAT_INTERVAL });
   }
 
   /**
-   * Stop heartbeat for user
+   * Stop one socket heartbeat, or all local heartbeats for a user.
    */
-  stopHeartbeat(userId: string): void {
-    const interval = this.heartbeatIntervals.get(userId);
-    if (interval) {
-      clearInterval(interval);
-      this.heartbeatIntervals.delete(userId);
-      logger.debug('Heartbeat stopped', { userId });
+  stopHeartbeat(userId: string, socketId?: string): void {
+    const exactKey = socketId ? this.heartbeatKey(userId, socketId) : null;
+    for (const [key, interval] of this.heartbeatIntervals.entries()) {
+      if ((exactKey && key === exactKey) || (!exactKey && key.startsWith(`${userId}:`))) {
+        clearInterval(interval);
+        this.heartbeatIntervals.delete(key);
+      }
     }
+    logger.debug('Heartbeat stopped', { userId, socketId });
   }
 
   /**
