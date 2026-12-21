@@ -74,7 +74,12 @@ function makeM4aHeader(): Buffer {
 assert.equal(isSupportedVoiceAudio('audio/m4a', makeM4aHeader()), true);
 assert.equal(isSupportedVoiceAudio('audio/mp4', makeM4aHeader()), true);
 assert.equal(isSupportedVoiceAudio('audio/x-m4a', makeM4aHeader()), true);
+assert.equal(isSupportedVoiceAudio('audio/mp4; codecs=mp4a.40.2', makeM4aHeader()), true);
+const webmHeader = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88]);
+assert.equal(isSupportedVoiceAudio('audio/webm', webmHeader), true);
+assert.equal(isSupportedVoiceAudio('audio/webm;codecs=opus', webmHeader), true);
 assert.equal(isSupportedVoiceAudio('image/png', makeM4aHeader()), false);
+assert.equal(isSupportedVoiceAudio('audio/webm', makeM4aHeader()), false);
 assert.equal(isSupportedVoiceAudio('audio/m4a', Buffer.from('not an audio file')), false);
 
 console.log('Voice recording container signature tests passed.');
