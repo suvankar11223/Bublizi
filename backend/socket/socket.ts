@@ -11,7 +11,8 @@ import { registerChatEvents } from './chatEvents.js';
 import { registerCallEvents } from './callEvents.js';
 import { registerWebRTCEvents } from './webrtcEvents.js';
 import Conversation from '../modals/Conversation';
-import { clerkClient } from '@clerk/clerk-sdk-node';
+import { clerkClient } from '@clerk/express';
+import { verifyToken } from '@clerk/backend';
 import User from '../modals/userModal.js';
 import { presenceService } from '../services/presenceService.js';
 
@@ -123,7 +124,7 @@ export const initializeSocket = (server: Server): SocketIOServer => {
         // Wrap Clerk API calls with circuit breaker
         const payload: any = await clerkCircuitBreaker.execute(() =>
           Promise.race([
-            clerkClient.verifyToken(token),
+            verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY }),
             new Promise((_, reject) =>
               setTimeout(() => reject(new Error('Clerk timeout')), 3000)
             ),
