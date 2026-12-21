@@ -3,6 +3,7 @@ import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
 import { Readable } from 'stream';
 import { validateFileUpload } from '../middleware/validation.js';
+import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -27,7 +28,7 @@ console.log('[Upload] Cloudinary config:', {
 });
 
 // Upload voice message
-router.post('/voice', upload.single('audio'), validateFileUpload, async (req, res) => {
+router.post('/voice', authenticateToken, upload.single('audio'), validateFileUpload, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, msg: 'No audio file provided' });
