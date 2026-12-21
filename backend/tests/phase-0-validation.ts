@@ -313,7 +313,7 @@ async function testFileUpload(token: string): Promise<void> {
     const res = await fetch(`${API_URL}/api/upload/voice`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: formData,
+      body: formData as unknown as BodyInit,
     });
     const data = await res.json();
     
