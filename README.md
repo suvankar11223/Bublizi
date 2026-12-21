@@ -286,14 +286,13 @@ npm run dev
 
 ```env
 PORT=3000
-MONGODB_URI=mongodb://localhost:27017/bublizi
+MONGO_URI=mongodb://localhost:27017/bublizi
 REDIS_URL=redis://localhost:6379
-JWT_SECRET=your-secret-key
-JWT_REFRESH_SECRET=your-refresh-secret
+JWT_SECRET=\nJWT_REFRESH_SECRET=
 FIREBASE_PROJECT_ID=your-project-id
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
+CLOUDINARY_API_SECRET=\nCORS_ORIGIN=http://localhost:8081,http://localhost:19000,http://localhost:19006
 ```
 
 </details>
