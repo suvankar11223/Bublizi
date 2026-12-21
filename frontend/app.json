@@ -27,7 +27,6 @@
         "INTERNET",
         "ACCESS_NETWORK_STATE"
       ],
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -37,6 +36,12 @@
     "plugins": [
       "expo-router",
       "expo-dev-client",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Bublizi to access your microphone."
+        }
+      ],
       [
         "expo-splash-screen",
         {
