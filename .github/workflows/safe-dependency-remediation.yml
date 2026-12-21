@@ -1,5 +1,5 @@
 name: Safe dependency remediation
-# One-time safe npm audit remediation; retains compatible fixes without forced major upgrades; unresolved major upgrades are reported, not forced.
+# One-time safe npm audit remediation; refreshes compatible lockfile changes after removing unused mobile Firebase packages; never forces major upgrades.
 
 on:
   push:
