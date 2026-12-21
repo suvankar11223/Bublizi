@@ -2,7 +2,8 @@
  * Firebase Admin SDK
  * Verifies Firebase tokens and provides privileged Firebase services.
  */
-import { App, cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import type { App } from 'firebase-admin/app';
 
 let adminInstance: App | null = null;
 
