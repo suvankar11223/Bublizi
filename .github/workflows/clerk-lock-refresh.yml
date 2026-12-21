@@ -1,0 +1,35 @@
+name: Clerk lockfile refresh
+
+on:
+  push:
+    branches: [fix/security-hardening]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-backend-lockfile:
+    if: contains(github.event.head_commit.message, '[refresh-clerk-lock]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/security-hardening
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve supported Clerk SDK dependencies
+        working-directory: backend
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Commit backend lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh Clerk SDK lockfile"
+            git pull --rebase origin fix/security-hardening
+            git push origin fix/security-hardening
+          else
+            echo "Backend lockfile already matches package manifest."
+          fi
