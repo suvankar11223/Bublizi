@@ -34,7 +34,7 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
           mongoId: mongoUser?._id?.toString(),
           email,
           name: clerkUser.firstName || clerkUser.username || 'User',
-          avatar: clerkUser.imageUrl || clerkUser.profileImageUrl || null,
+          avatar: clerkUser.imageUrl || null,
         };
         (req as any).userId = mongoUser?._id?.toString();
         
