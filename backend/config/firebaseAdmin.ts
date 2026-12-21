@@ -1,36 +1,36 @@
-/***
- * config/firebaseAdmin.ts — Firebase Admin SDK
- * Verifies Firebase tokens for free (no SMS cost)
+/**
+ * Firebase Admin SDK
+ * Verifies Firebase tokens and provides privileged Firebase services.
  */
-import admin from 'firebase-admin'
+import { App, cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 
-let adminInstance: admin.app.App | null = null
+let adminInstance: App | null = null;
 
-export const getFirebaseAdmin = (): admin.app.App => {
-  if (adminInstance) return adminInstance
+export const getFirebaseAdmin = (): App => {
+  if (adminInstance) return adminInstance;
 
-  if (admin.apps.length > 0) {
-    adminInstance = admin.apps[0]!
-    return adminInstance
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    adminInstance = getApp();
+    return adminInstance;
   }
 
-  const projectId   = process.env.FIREBASE_PROJECT_ID
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
-  const privateKey  = process.env.FIREBASE_PRIVATE_KEY
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY;
 
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error('[Firebase Admin] Missing env vars: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY')
+    throw new Error('[Firebase Admin] Missing env vars: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY');
   }
 
-  adminInstance = admin.initializeApp({
-    credential: admin.credential.cert({
+  adminInstance = initializeApp({
+    credential: cert({
       projectId,
       clientEmail,
-      // .env stores \n as literal — convert back to real newlines
       privateKey: privateKey.replace(/\\n/g, '\n'),
     }),
-  })
+  });
 
-  console.log('[Firebase Admin] Initialized ✅')
-  return adminInstance
-}
+  console.log('[Firebase Admin] Initialized');
+  return adminInstance;
+};
