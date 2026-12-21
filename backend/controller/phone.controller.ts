@@ -53,7 +53,7 @@ export const verifyPhoneNumber = async (req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const maskedPhone = `******${phoneNumber.replace(/\\D/g, '').slice(-4)}`;
+    const maskedPhone = `******${phoneNumber.replace(/\D/g, '').slice(-4)}`;
     console.log('[PhoneVerify] Verified phone:', maskedPhone, 'for user:', userId);
 
     // Check if phone number is already used by another user
