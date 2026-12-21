@@ -63,12 +63,3 @@ dump.rdb
 
 # MSI installers
 *.msi
-
-# All local environment files (keep only safe templates)
-**/.env
-**/.env.*
-!**/.env.example
-!**/.env.*.example
-
-# Dependencies must be installed from lockfiles, never committed
-**/node_modules/
