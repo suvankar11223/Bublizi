@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 export type Router = ReturnType<typeof useRouter>;
 import { ReactNode } from "react";
 import {
-  TextInputInstance,
+  TextInput,
   TextInputProps,
   TextProps,
   TextStyle,
@@ -37,7 +37,7 @@ export interface InputProps extends TextInputProps {
   icon?: React.ReactNode;
   containerStyle?: ViewStyle;
   inputStyle?: TextStyle;
-  inputRef?: React.RefObject<TextInputInstance | null>;
+  inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   //   label?: string;
   //   error?: string;
 }
