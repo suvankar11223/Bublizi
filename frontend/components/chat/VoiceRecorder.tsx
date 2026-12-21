@@ -18,6 +18,7 @@ interface Props {
 export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingChange }: Props) {
   const isCancelledRef = useRef(false);
   const releaseRequestedRef = useRef(false);
+  const startInFlightRef = useRef(false);
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingStartTimeRef = useRef(0);
   const [recordingSecs, setRecordingSecs] = useState(0);
@@ -32,7 +33,8 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
   };
 
   const startRecording = async () => {
-    if (isStartedRef.current) return; // prevent double start
+    if (isStartedRef.current || startInFlightRef.current) return; // prevent duplicate async starts
+    startInFlightRef.current = true;
     releaseRequestedRef.current = false;
 
     try {
@@ -57,6 +59,11 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
 
       await audioRecorder.prepareToRecordAsync();
       if (releaseRequestedRef.current) {
+        try {
+          await audioRecorder.stop();
+        } catch {
+          // The recorder may only be prepared, not started.
+        }
         await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
         return;
       }
@@ -95,6 +102,8 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
       } catch (resetError) {
         console.error('[VoiceRecorder] Failed to restore playback audio mode:', resetError);
       }
+    } finally {
+      startInFlightRef.current = false;
     }
   };
 
@@ -154,9 +163,9 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
       <Pressable
         onPressIn={startRecording}   // start on press down
         onPressOut={() => {
-        releaseRequestedRef.current = true;
-        void stopRecording();
-      }}   // stop on release — NOT onPress
+          releaseRequestedRef.current = true;
+          void stopRecording();
+        }}   // stop on release — NOT onPress
         delayLongPress={0}
       >
         <Animated.View style={[
