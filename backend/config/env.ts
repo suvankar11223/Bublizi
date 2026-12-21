@@ -52,6 +52,25 @@ export function validateEnv(): void {
     }
   }
 
+  // Production must never start with weak signing keys or permissive origins.
+  if (process.env.NODE_ENV === 'production') {
+    for (const varName of ['JWT_REFRESH_SECRET', 'CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY'] as const) {
+      if (!process.env[varName]) missing.push(varName);
+    }
+
+    if ((process.env.JWT_SECRET || '').length < 32) {
+      missing.push('JWT_SECRET (at least 32 characters)');
+    }
+    if ((process.env.JWT_REFRESH_SECRET || '').length < 32) {
+      missing.push('JWT_REFRESH_SECRET (at least 32 characters)');
+    }
+
+    const origins = (process.env.CORS_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+    if (origins.length === 0 || origins.some((origin) => !origin.startsWith('https://'))) {
+      missing.push('CORS_ORIGIN (comma-separated HTTPS origins)');
+    }
+  }
+
   // Fail if required variables are missing
   if (missing.length > 0) {
     logger.error('Missing required environment variables', {
