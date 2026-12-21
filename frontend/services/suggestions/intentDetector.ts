@@ -50,7 +50,6 @@ export function detectAllIntents(conversations: ConversationProps[]): DetectedIn
         },
         content: conv.lastMessage.content,
         createdAt: conv.lastMessage.createdAt,
-        type: conv.lastMessage.type,
         attachment: conv.lastMessage.attachment,
       };
 
