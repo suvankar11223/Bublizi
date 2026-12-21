@@ -13,7 +13,7 @@ import { registerWebRTCEvents } from './webrtcEvents.js';
 import Conversation from '../modals/Conversation';
 import { clerkClient } from '@clerk/express';
 import { verifyToken } from '@clerk/backend';
-import User from '../modals/userModal.js';
+import { syncClerkUser } from '../services/clerkUserSync.js';
 import { presenceService } from '../services/presenceService.js';
 
 dotenv.config();
@@ -151,28 +151,10 @@ export const initializeSocket = (server: Server): SocketIOServer => {
               ),
             ])
           );
-          
-          // Find or create MongoDB user
-          let mongoUser = await User.findOne({ clerkId: clerkUser.id });
-          if (!mongoUser) {
-            const email = clerkUser.emailAddresses[0]?.emailAddress;
-            mongoUser = await User.findOne({ email });
-          }
-          
-          if (!mongoUser) {
-            // Create user if doesn't exist
-            mongoUser = await User.create({
-              clerkId: clerkUser.id,
-              name: clerkUser.firstName || clerkUser.username || 'User',
-              email: clerkUser.emailAddresses[0]?.emailAddress || '',
-              avatar: clerkUser.imageUrl || null,
-            });
-            console.log('[Socket] Created new user from Clerk:', mongoUser._id);
-            console.log('[Socket] User avatar:', mongoUser.avatar);
-            
-            // Store io instance globally for broadcasting
-            (global as any).io = io;
-          }
+
+          // Link/create MongoDB identity only after Clerk confirms a verified primary email.
+          const mongoUser = await syncClerkUser(clerkUser);
+          (global as any).io = io;
           
           (socket as any).userId = mongoUser._id.toString();
           (socket as any).userEmail = mongoUser.email;
