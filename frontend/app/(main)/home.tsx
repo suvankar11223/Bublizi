@@ -9,7 +9,7 @@ import Typo from '@/components/Typo';
 import ConversationItem from '@/components/ConversationItem';
 import Avatar from '@/components/Avatar';
 import { ConversationProps, ResponseProps } from '@/types';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { getConversations, newConversation, newMessage, getContacts } from '@/socket/socketEvents';
 import { getSocket } from '@/socket/socket';
 import { fetchContactsFromAPI, fetchConversationsFromAPI } from '@/services/contactsService';
