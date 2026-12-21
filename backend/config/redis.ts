@@ -78,6 +78,7 @@ class RedisClient {
       return item.value;
     } catch (error: any) {
       logger.error('Redis GET error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
       return null;
     }
   }
@@ -114,7 +115,8 @@ class RedisClient {
       return 'OK';
     } catch (error: any) {
       logger.error('Redis SET error', { key, error: error.message });
-      return 'OK'; // Fail open
+      if (process.env.NODE_ENV === 'production') throw error;
+      return 'OK';
     }
   }
 
@@ -133,6 +135,7 @@ class RedisClient {
       return newValue;
     } catch (error: any) {
       logger.error('Redis INCR error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
       return 1;
     }
   }
@@ -152,6 +155,7 @@ class RedisClient {
       }
     } catch (error: any) {
       logger.error('Redis EXPIRE error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
     }
   }
 
@@ -166,6 +170,7 @@ class RedisClient {
       this.inMemoryStore.delete(key);
     } catch (error: any) {
       logger.error('Redis DEL error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
     }
   }
 
@@ -180,6 +185,7 @@ class RedisClient {
       return this.inMemoryStore.has(key);
     } catch (error: any) {
       logger.error('Redis EXISTS error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
       return false;
     }
   }
@@ -198,6 +204,7 @@ class RedisClient {
       return remaining > 0 ? remaining : -2;
     } catch (error: any) {
       logger.error('Redis TTL error', { key, error: error.message });
+      if (process.env.NODE_ENV === 'production') throw error;
       return -1;
     }
   }
@@ -228,7 +235,7 @@ let ioredisSubscriber: Redis | null = null;
 
 /**
  * Create ioredis connection for BullMQ
- * Upstash requires TLS and specific configuration
+ * Upstash requires TLS and standard certificate validation
  * 
  * Supports two formats:
  * 1. UPSTASH_REDIS_URL (preferred): redis://default:password@host:port
@@ -248,7 +255,7 @@ export function createIORedisConnection(): Redis | null {
           return delay;
         },
         tls: {
-          rejectUnauthorized: false, // Upstash uses self-signed certs
+          rejectUnauthorized: true, // Validate the Upstash certificate chain
         },
       });
 
@@ -298,7 +305,7 @@ export function createIORedisConnection(): Redis | null {
     // Add TLS configuration for Upstash
     if (useTLS) {
       config.tls = {
-        rejectUnauthorized: false, // Upstash uses self-signed certs
+        rejectUnauthorized: true,
       };
     }
 

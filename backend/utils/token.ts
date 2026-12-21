@@ -6,6 +6,13 @@ interface TokenPayload {
   name?: string;
 }
 
+function getRefreshSecret(): string {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV !== 'production' && process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  throw new Error('JWT_REFRESH_SECRET must be configured separately in production');
+}
+
 interface TokenPair {
   accessToken: string;
   refreshToken: string;
@@ -38,7 +45,7 @@ export const generateTokenPair = (
   // Refresh token: 30 days (long-lived, stored securely)
   const refreshToken = jwt.sign(
     { userId }, // Only userId in refresh token
-    process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET as string,
+    getRefreshSecret(),
     { expiresIn: '30d' }
   );
 

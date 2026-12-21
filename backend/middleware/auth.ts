@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { clerkClient } from '@clerk/clerk-sdk-node';
+import { clerkClient } from '@clerk/express';
+import { verifyToken } from '@clerk/backend';
+import { syncClerkUser } from '../services/clerkUserSync.js';
 
 export const authenticateToken = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
 
   if (!token) {
     return res.status(401).json({ success: false, msg: 'Access token required' });
@@ -14,39 +16,39 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
     // Try to verify as Clerk token first
     try {
       // Verify the Clerk session token - simplified approach
-      const payload = await clerkClient.verifyToken(token);
+      const payload = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
       
       if (payload && payload.sub) {
         // Get user from Clerk
         const clerkUser = await clerkClient.users.getUser(payload.sub);
         
-        console.log('='.repeat(60));
-        console.log('[AUTH] Clerk user retrieved:');
-        console.log('[AUTH]   - id:', clerkUser.id);
-        console.log('[AUTH]   - email:', clerkUser.emailAddresses[0]?.emailAddress);
-        console.log('[AUTH]   - firstName:', clerkUser.firstName);
-        console.log('[AUTH]   - username:', clerkUser.username);
-        console.log('[AUTH]   - imageUrl:', clerkUser.imageUrl);
-        console.log('[AUTH]   - imageUrl type:', typeof clerkUser.imageUrl);
-        console.log('[AUTH]   - profileImageUrl:', clerkUser.profileImageUrl);
-        console.log('='.repeat(60));
+        // Avoid logging personal profile data or authentication metadata.
         
+        const mongoUser = await syncClerkUser(clerkUser);
+        const email = mongoUser.email;
+
         (req as any).user = {
           id: clerkUser.id,
-          userId: clerkUser.id, // For backward compatibility
-          email: clerkUser.emailAddresses[0]?.emailAddress,
-          name: clerkUser.firstName || clerkUser.username || 'User',
-          avatar: clerkUser.imageUrl || clerkUser.profileImageUrl || null,
+          userId: clerkUser.id,
+          mongoId: mongoUser._id.toString(),
+          email,
+          name: mongoUser.name || clerkUser.firstName || clerkUser.username || 'User',
+          avatar: mongoUser.avatar || clerkUser.imageUrl || null,
         };
+        (req as any).userId = mongoUser._id.toString();
         
-        console.log('[AUTH] Set req.user.avatar to:', (req as any).user.avatar);
         
         return next();
       }
     } catch (clerkError) {
       // If Clerk verification fails, try JWT (for backward compatibility)
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-      (req as any).user = decoded;
+      const jwtSecret = process.env.JWT_SECRET;
+      if (!jwtSecret) {
+        return res.status(503).json({ success: false, msg: 'JWT authentication is not configured' });
+      }
+      const decoded = jwt.verify(token, jwtSecret);
+      (req as any).user = { ...(decoded as any), mongoId: (decoded as any).userId };
+      (req as any).userId = (decoded as any).userId;
       return next();
     }
   } catch (error) {

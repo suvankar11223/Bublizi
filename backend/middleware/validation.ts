@@ -300,6 +300,11 @@ export function validateFileUpload(req: Request, res: Response, next: NextFuncti
       'video/quicktime',
       'audio/mpeg',
       'audio/wav',
+      'audio/mp4',
+      'audio/m4a',
+      'audio/aac',
+      'audio/ogg',
+      'audio/webm',
       'application/pdf',
     ];
     

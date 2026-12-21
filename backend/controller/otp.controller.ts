@@ -4,6 +4,8 @@
  * This backend just verifies the Firebase token (free).
  */
 import { Request, Response } from 'express'
+import { randomBytes } from 'node:crypto'
+import { getAuth } from 'firebase-admin/auth'
 import { generateToken } from '../utils/token.js'
 import User from '../modals/userModal.js'
 import { getFirebaseAdmin } from '../config/firebaseAdmin.js'
@@ -31,7 +33,7 @@ export const verifyFirebasePhone = async (
   try {
     // ── Verify Firebase token (free, Google's servers) ────────────────
     const admin = getFirebaseAdmin()
-    const decodedToken = await admin.auth().verifyIdToken(firebaseToken)
+    const decodedToken = await getAuth(admin).verifyIdToken(firebaseToken)
     const verifiedPhone = decodedToken.phone_number
 
     if (!verifiedPhone) {
@@ -65,7 +67,7 @@ export const verifyFirebasePhone = async (
           phoneNumber: verifiedPhone,
           name: `User ${digits.slice(-4)}`,
           email: `phone_${digits}@bublizi.app`,
-          password: require('crypto').randomBytes(32).toString('hex'),
+          password: randomBytes(32).toString('hex'),
           created: new Date(),
         },
         $set: { isPhoneVerified: true, phoneNumber: verifiedPhone },
@@ -82,7 +84,8 @@ export const verifyFirebasePhone = async (
       user!.name || ''
     )
 
-    console.log(`[Firebase Auth] ${isNewUser ? 'New' : 'Returning'} user: ${verifiedPhone}`)
+    const maskedPhone = `******${digits.slice(-4)}`;
+    console.log(`[Firebase Auth] ${isNewUser ? 'New' : 'Returning'} user: ${maskedPhone}`)
 
     res.status(200).json({
       success: true,

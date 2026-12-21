@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, fix/security-hardening]
+  push:
+    branches: [main, fix/security-hardening, fix/mobile-sdk58-remediation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bublizi-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); let blocking=false; for (const [name,v] of Object.entries(a.vulnerabilities || {})) { const advisories=(v.via || []).filter(x => typeof x === "object").map(x => ({title:x.title,url:x.url,range:x.range,severity:x.severity})); console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,advisories})); if (v.severity === "high" || v.severity === "critical") blocking=true; } if (blocking) process.exit(1);'
+      - run: npx tsc --noEmit
+      - run: npx expo config --type public
+      - run: npx tsx -e "import('./middleware/auth.ts')"
+      - run: npm test
+
+  frontend:
+    name: Frontend typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); let blocking=false; for (const [name,v] of Object.entries(a.vulnerabilities || {})) { const advisories=(v.via || []).filter(x => typeof x === "object").map(x => ({title:x.title,url:x.url,range:x.range,severity:x.severity})); console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,advisories})); if (v.severity === "high" || v.severity === "critical") blocking=true; } if (blocking) process.exit(1);'
+      - run: npx tsc --noEmit
+      - run: npx expo-doctor@latest
+      - run: npx expo install --check
+      - run: npx expo export --platform android --output-dir /tmp/bublizi-android-export

@@ -21,7 +21,7 @@ export default function PhoneVerificationScreen() {
   
   const router = useRouter();
   const { token, refreshUser } = useAuth();
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -149,7 +149,7 @@ export default function PhoneVerificationScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.container}>
-        <BackButton router={router} />
+        <BackButton />
         
         <View style={styles.content}>
           <Text style={styles.title}>
@@ -171,11 +171,9 @@ export default function PhoneVerificationScreen() {
                 maxLength={10}
                 autoFocus
               />
-              <Button
-                title={loading ? 'Sending...' : 'Send OTP'}
-                onPress={handleSendOTP}
-                loading={loading}
-              />
+              <Button onPress={handleSendOTP} loading={loading}>
+                <Text style={styles.buttonText}>{loading ? 'Sending...' : 'Send OTP'}</Text>
+              </Button>
             </>
           ) : (
             <>
@@ -187,11 +185,9 @@ export default function PhoneVerificationScreen() {
                 maxLength={6}
                 autoFocus
               />
-              <Button
-                title={loading ? 'Verifying...' : 'Verify OTP'}
-                onPress={handleVerifyOTP}
-                loading={loading}
-              />
+              <Button onPress={handleVerifyOTP} loading={loading}>
+                <Text style={styles.buttonText}>{loading ? 'Verifying...' : 'Verify OTP'}</Text>
+              </Button>
               
               <TouchableOpacity
                 onPress={handleResendOTP}
@@ -235,15 +231,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 20,
   },
+  buttonText: {
+    color: colors.neutral900,
+    fontSize: 16,
+    fontWeight: '700',
+  },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: theme.colors.text,
+    color: colors.text,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: theme.colors.textLight,
+    color: colors.neutral500,
     marginBottom: 20,
   },
   resendButton: {
@@ -251,19 +252,19 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   resendText: {
-    color: theme.colors.primary,
+    color: colors.primary,
     fontSize: 16,
     fontWeight: '600',
   },
   resendTextDisabled: {
-    color: theme.colors.textLight,
+    color: colors.neutral500,
   },
   changeNumberButton: {
     alignItems: 'center',
     marginTop: 20,
   },
   changeNumberText: {
-    color: theme.colors.textLight,
+    color: colors.neutral500,
     fontSize: 14,
   },
 });

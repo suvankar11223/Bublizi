@@ -3,13 +3,13 @@ node_modules/
 backend/node_modules/
 frontend/node_modules/
 
-# Environment variables
+# Environment variables (retain example templates only)
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
+!.env.*.example
 backend/.env
 frontend/.env
-frontend/.env.production
 
 # Sensitive files
 *.json.key
@@ -47,10 +47,6 @@ Thumbs.db
 *.tmp
 *.temp
 
-# Package manager
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
 
 # Redis dumps
 dump.rdb

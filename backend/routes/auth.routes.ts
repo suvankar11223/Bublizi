@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { registerUser, loginUser, forgotPassword, resetPassword } from "../controller/auth.controller.js";
-import { loginRateLimit, resetLoginRateLimit } from "../middleware/loginRateLimit.js";
+import { loginRateLimit, resetLoginRateLimit, registerRateLimit, forgotPasswordRateLimit, refreshTokenRateLimit } from "../middleware/loginRateLimit.js";
 import { validateUserRegistration } from "../middleware/validation.js";
 import { verifyRefreshToken, generateTokenPair } from "../utils/token.js";
 
@@ -12,7 +12,7 @@ router.get("/test", (req: Request, res: Response) => {
 });
 
 // Auth routes with validation
-router.post("/register", validateUserRegistration, registerUser);
+router.post("/register", registerRateLimit, validateUserRegistration, registerUser);
 router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
   await loginUser(req, res);
   // Reset rate limit on successful login
@@ -22,11 +22,11 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
 });
 
 // Password reset routes
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password", resetPassword);
+router.post("/forgot-password", forgotPasswordRateLimit, forgotPassword);
+router.post("/reset-password", forgotPasswordRateLimit, resetPassword);
 
 // 🔒 SECURITY FIX: Token refresh endpoint
-router.post('/refresh', async (req: Request, res: Response) => {
+router.post('/refresh', refreshTokenRateLimit, async (req: Request, res: Response) => {
   try {
     const { refreshToken } = req.body;
     

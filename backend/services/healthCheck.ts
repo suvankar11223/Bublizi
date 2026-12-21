@@ -9,6 +9,7 @@
  * - System resources
  */
 
+import { getHeapStatistics } from 'node:v8';
 import mongoose from 'mongoose';
 import { redis } from '../config/redis.js';
 import { logger } from '../utils/logger.js';
@@ -180,8 +181,8 @@ export class HealthCheckService {
       const heapTotalMB = Math.round(memoryUsage.heapTotal / 1024 / 1024);
       const rssMB = Math.round(memoryUsage.rss / 1024 / 1024);
       
-      // Warn if heap usage is above 80%
-      const heapUsagePercent = (memoryUsage.heapUsed / memoryUsage.heapTotal) * 100;
+      // Compare with the heap's hard limit. heapTotal starts small and grows, so it gives false alarms.
+      const heapUsagePercent = (memoryUsage.heapUsed / getHeapStatistics().heap_size_limit) * 100;
       const memoryPressure = heapUsagePercent > 80;
       
       return {

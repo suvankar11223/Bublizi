@@ -45,7 +45,7 @@ function getRedisConnection(): ConnectionOptions | null {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     };
   }
@@ -58,7 +58,7 @@ function getRedisConnection(): ConnectionOptions | null {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
     tls: process.env.REDIS_TLS === 'true' ? {
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
     } : undefined,
   };
 }

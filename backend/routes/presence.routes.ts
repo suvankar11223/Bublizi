@@ -1,6 +1,7 @@
 import express from 'express';
 import { presenceService } from '../services/presenceService.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 
@@ -33,7 +34,7 @@ router.get('/:userId', authenticateToken, async (req, res) => {
  * Get presence statistics (admin only)
  * GET /api/presence/stats
  */
-router.get('/admin/stats', authenticateToken, async (req, res) => {
+router.get('/admin/stats', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const stats = await presenceService.getStats();
     

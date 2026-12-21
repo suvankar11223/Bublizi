@@ -11,7 +11,10 @@ import { registerChatEvents } from './chatEvents.js';
 import { registerCallEvents } from './callEvents.js';
 import { registerWebRTCEvents } from './webrtcEvents.js';
 import Conversation from '../modals/Conversation';
-import { clerkClient } from '@clerk/clerk-sdk-node';
+import { clerkClient } from '@clerk/express';
+import { verifyToken } from '@clerk/backend';
+import { isAllowedOrigin } from '../config/origins.js';
+import { syncClerkUser } from '../services/clerkUserSync.js';
 import User from '../modals/userModal.js';
 import { presenceService } from '../services/presenceService.js';
 
@@ -29,7 +32,11 @@ const clerkUserCache = new Map<string, {
 export const initializeSocket = (server: Server): SocketIOServer => {
   const io = new SocketIOServer(server, {
     cors: {
-      origin: "*",
+      origin: (origin, callback) => {
+        if (isAllowedOrigin(origin)) return callback(null, true);
+        logger.warn('Socket.IO CORS origin rejected', { origin });
+        return callback(new Error('Origin not allowed by CORS'), false);
+      },
       methods: ["GET", "POST"],
       credentials: true,
     },
@@ -108,7 +115,7 @@ export const initializeSocket = (server: Server): SocketIOServer => {
         // Wrap Clerk API calls with circuit breaker
         const payload: any = await clerkCircuitBreaker.execute(() =>
           Promise.race([
-            clerkClient.verifyToken(token),
+            verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY }),
             new Promise((_, reject) =>
               setTimeout(() => reject(new Error('Clerk timeout')), 3000)
             ),
@@ -135,28 +142,10 @@ export const initializeSocket = (server: Server): SocketIOServer => {
               ),
             ])
           );
-          
-          // Find or create MongoDB user
-          let mongoUser = await User.findOne({ clerkId: clerkUser.id });
-          if (!mongoUser) {
-            const email = clerkUser.emailAddresses[0]?.emailAddress;
-            mongoUser = await User.findOne({ email });
-          }
-          
-          if (!mongoUser) {
-            // Create user if doesn't exist
-            mongoUser = await User.create({
-              clerkId: clerkUser.id,
-              name: clerkUser.firstName || clerkUser.username || 'User',
-              email: clerkUser.emailAddresses[0]?.emailAddress || '',
-              avatar: clerkUser.imageUrl || null,
-            });
-            console.log('[Socket] Created new user from Clerk:', mongoUser._id);
-            console.log('[Socket] User avatar:', mongoUser.avatar);
-            
-            // Store io instance globally for broadcasting
-            (global as any).io = io;
-          }
+
+          // Link/create MongoDB identity only after Clerk confirms a verified primary email.
+          const mongoUser = await syncClerkUser(clerkUser);
+          (global as any).io = io;
           
           (socket as any).userId = mongoUser._id.toString();
           (socket as any).userEmail = mongoUser.email;
@@ -272,11 +261,16 @@ export const initializeSocket = (server: Server): SocketIOServer => {
       });
 
       if (userId) {
-        await presenceService.setOffline(userId);
-        socket.broadcast.emit('userOffline', { userId });
-        
+        // A user may still be connected from another device or another app instance.
+        presenceService.stopHeartbeat(userId, socket.id);
+        const remainingSockets = await io.in(String(userId)).allSockets();
+        if (remainingSockets.size === 0) {
+          await presenceService.setOffline(String(userId));
+          socket.broadcast.emit('userOffline', { userId });
+        }
+
         const stats = await presenceService.getStats();
-        console.log(`[Online] User ${userId} OFFLINE. Heartbeats: ${stats.heartbeatsActive}`);
+        console.log(`[Online] User ${userId} disconnected. Remaining sockets: ${remainingSockets.size}. Heartbeats: ${stats.heartbeatsActive}`);
       }
 
       io.emit("userStatusChanged", {

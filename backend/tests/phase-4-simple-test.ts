@@ -53,7 +53,7 @@ try {
     
     // Test 4: Health routes updated
     console.log('\n4️⃣ Testing health routes...');
-    return import('../routes/health.routes.ts');
+    return import('../routes/health.routes.js');
   }).then(module => {
     if (module.default) {
       console.log('   ✅ Health routes imported');

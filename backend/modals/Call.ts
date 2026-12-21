@@ -9,6 +9,7 @@ export interface ICall extends Document {
   startedAt?: Date;
   endedAt?: Date;
   duration?: number; // in seconds
+  callMessageCreatedAt?: Date;
   agoraChannel: string;
   createdAt: Date;
   updatedAt: Date;
@@ -46,6 +47,7 @@ const callSchema = new Schema<ICall>(
       type: Number,
       default: 0,
     },
+    callMessageCreatedAt: Date,
     agoraChannel: {
       type: String,
       required: true,

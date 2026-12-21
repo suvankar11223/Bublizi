@@ -18,6 +18,8 @@ const REQUIRED_ENV_VARS = [
   'MONGO_URI',
   'JWT_SECRET',
   'PORT',
+  'STREAM_API_KEY',
+  'STREAM_API_SECRET',
 ] as const;
 
 /**
@@ -49,6 +51,25 @@ export function validateEnv(): void {
   for (const varName of RECOMMENDED_ENV_VARS) {
     if (!process.env[varName]) {
       recommended.push(varName);
+    }
+  }
+
+  // Production must never start with weak signing keys or permissive origins.
+  if (process.env.NODE_ENV === 'production') {
+    for (const varName of ['JWT_REFRESH_SECRET', 'CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY'] as const) {
+      if (!process.env[varName]) missing.push(varName);
+    }
+
+    if ((process.env.JWT_SECRET || '').length < 32) {
+      missing.push('JWT_SECRET (at least 32 characters)');
+    }
+    if ((process.env.JWT_REFRESH_SECRET || '').length < 32) {
+      missing.push('JWT_REFRESH_SECRET (at least 32 characters)');
+    }
+
+    const origins = (process.env.CORS_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+    if (origins.length === 0 || origins.some((origin) => !origin.startsWith('https://'))) {
+      missing.push('CORS_ORIGIN (comma-separated HTTPS origins)');
     }
   }
 
@@ -147,7 +168,7 @@ export const config = {
 
   // CORS
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:8081,http://localhost:19000,http://localhost:19006',
   },
 } as const;
 

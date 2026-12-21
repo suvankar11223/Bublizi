@@ -1,4 +1,6 @@
-import { Router } from "expo-router";
+import { useRouter } from "expo-router";
+
+export type Router = ReturnType<typeof useRouter>;
 import { ReactNode } from "react";
 import {
   TextInput,
@@ -35,7 +37,7 @@ export interface InputProps extends TextInputProps {
   icon?: React.ReactNode;
   containerStyle?: ViewStyle;
   inputStyle?: TextStyle;
-  inputRef?: React.RefObject<TextInput>;
+  inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   //   label?: string;
   //   error?: string;
 }
