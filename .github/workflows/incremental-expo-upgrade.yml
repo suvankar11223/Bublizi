@@ -32,7 +32,7 @@ jobs:
             echo "::group::Upgrade to Expo SDK ${sdk}"
             npm install "expo@^${sdk}.0.0"
             npx expo install --fix
-            npx expo install expo-audio react-native-svg
+            npx expo install expo-audio react-native-svg expo-asset
             npx expo-doctor@latest
             npx tsc --noEmit
             echo "::endgroup::"
