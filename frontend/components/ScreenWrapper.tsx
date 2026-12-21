@@ -13,11 +13,11 @@ const ScreenWrapper = ({
   isModal=false,
   bgOpacity=1,
 }:ScreenWrapperProps) => {
-  let paddingTop = Platform.OS === 'android' ? (NativeNativeStatusBar.currentHeight || 0) : 40;
+  let paddingTop = Platform.OS === 'android' ? (NativeStatusBar.currentHeight || 0) : 40;
   let paddingBottom = 0;
   
   if(isModal){
-    paddingTop = Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 5 : 45;
+    paddingTop = Platform.OS === 'android' ? (NativeStatusBar.currentHeight || 0) + 5 : 45;
     paddingBottom = height * 0.02;
   }
   
