@@ -128,9 +128,9 @@ export function registerCallEvents(io: SocketIOServer, socket: Socket) {
         _id: data.callId,
         $or: [{ callerId: userId }, { receiverId: userId }],
         endedAt: { $exists: false },
-      });
+      }).select('_id callerId receiverId startedAt');
       if (!call) {
-        socket.emit('callResponse', { success: false, msg: 'Call not found or not authorized' });
+        socket.emit('callResponse', { success: false, msg: 'Call not found, already ended, or not authorized' });
         return;
       }
 
@@ -138,9 +138,16 @@ export function registerCallEvents(io: SocketIOServer, socket: Socket) {
       const duration = call.startedAt
         ? Math.max(0, Math.floor((endedAt.getTime() - new Date(call.startedAt).getTime()) / 1000))
         : 0;
-      call.endedAt = endedAt;
-      call.duration = duration;
-      await call.save();
+      const updatedCall = await Call.findOneAndUpdate(
+        {
+          _id: call._id,
+          $or: [{ callerId: userId }, { receiverId: userId }],
+          endedAt: { $exists: false },
+        },
+        { $set: { endedAt, duration } },
+        { new: true }
+      );
+      if (!updatedCall) return;
 
       const otherUserId = String(call.callerId) === userId ? String(call.receiverId) : String(call.callerId);
       emitToUser(otherUserId, 'callEnded', { callId: String(call._id), duration });
