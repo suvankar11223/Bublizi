@@ -1,4 +1,4 @@
-import { StyleSheet, View, StatusBar, Platform, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import { StyleSheet, View, StatusBar as NativeStatusBar, Platform, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import React, { useContext, useState } from 'react';
 import Typo from '@/components/Typo';
 import Header from '@/components/Header';
@@ -13,9 +13,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { updateProfile } from '@/services/userService';
 import { uploadImageToCloudinary } from '@/services/imageService';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
 const ProfileModal = () => {
-  const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 44;
+  const statusBarHeight = Platform.OS === 'android' ? NativeStatusBar.currentHeight || 0 : 44;
   const { user, refreshUser, signOut } = useContext(AuthContext);
   const router = useRouter();
   
@@ -156,7 +157,7 @@ const ProfileModal = () => {
 
   return (
     <View style={styles.wrapper}>
-      <StatusBar barStyle="light-content" backgroundColor="rgba(0,0,0,0.5)" translucent />
+      <StatusBar style="light" />
       <View style={[styles.topSpace, { height: statusBarHeight + 40 }]} />
       <View style={styles.container}>
         <Header 
