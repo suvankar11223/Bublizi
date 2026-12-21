@@ -103,7 +103,7 @@ export function initializeMessageWorker(): Worker<MessageQueueJob> | null {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
       tls: process.env.REDIS_TLS === 'true' ? {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       } : undefined,
     };
 
