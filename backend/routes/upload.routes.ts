@@ -34,7 +34,25 @@ router.post('/voice', authenticateToken, upload.single('audio'), validateFileUpl
       return res.status(400).json({ success: false, msg: 'No audio file provided' });
     }
 
-    const duration = parseInt(req.body.duration || '0');
+    const duration = Number(req.body.duration);
+    if (!Number.isSafeInteger(duration) || duration < 1 || duration > 3600) {
+      return res.status(400).json({
+        success: false,
+        msg: 'Invalid audio duration',
+      });
+    }
+
+    if (
+      !process.env.CLOUDINARY_CLOUD_NAME ||
+      !process.env.CLOUDINARY_API_KEY ||
+      !process.env.CLOUDINARY_API_SECRET
+    ) {
+      console.error('[Upload] Cloudinary is not configured');
+      return res.status(503).json({
+        success: false,
+        msg: 'Voice uploads are temporarily unavailable',
+      });
+    }
 
     // Upload to Cloudinary
     const uploadStream = cloudinary.uploader.upload_stream(
@@ -45,24 +63,31 @@ router.post('/voice', authenticateToken, upload.single('audio'), validateFileUpl
       },
       (error, result) => {
         if (error) {
-          console.error('Cloudinary upload error:', JSON.stringify(error));
-          return res.status(500).json({ 
-            success: false, 
-            msg: 'Upload failed',
-            detail: error.message 
+          console.error('[Upload] Cloudinary voice upload failed:', error.message);
+          return res.status(502).json({
+            success: false,
+            msg: 'Voice upload provider failed. Please try again.',
           });
         }
 
-        res.json({
+        if (!result?.secure_url) {
+          console.error('[Upload] Cloudinary returned no secure URL');
+          return res.status(502).json({
+            success: false,
+            msg: 'Voice upload provider returned an invalid response',
+          });
+        }
+
+        return res.status(201).json({
           success: true,
-          audioUrl: result?.secure_url,
+          audioUrl: result.secure_url,
           duration,
         });
       }
     );
 
     // Convert buffer to stream and pipe to Cloudinary
-    const bufferStream = Readable.from(req.file.buffer);
+    const bufferStream = Readable.from([req.file.buffer]);
     bufferStream.pipe(uploadStream);
   } catch (error) {
     console.error('Voice upload error:', error);
