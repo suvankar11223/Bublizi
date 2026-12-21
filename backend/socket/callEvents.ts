@@ -8,9 +8,7 @@ export function registerCallEvents(io: SocketIOServer, socket: Socket) {
   const userId = String((socket as any).userId || '');
 
   const emitToUser = (targetUserId: string, event: string, payload: unknown) => {
-    for (const target of io.sockets.sockets.values()) {
-      if (String((target as any).userId || '') === targetUserId) target.emit(event, payload);
-    }
+    io.to(targetUserId).emit(event, payload);
   };
 
   socket.on('initiateCall', async (data: {
@@ -46,10 +44,8 @@ export function registerCallEvents(io: SocketIOServer, socket: Socket) {
         return;
       }
 
-      const receiverSockets = Array.from(io.sockets.sockets.values()).filter(
-        target => String((target as any).userId || '') === data.receiverId
-      );
-      if (receiverSockets.length === 0) {
+      const receiverSockets = await io.in(data.receiverId).allSockets();
+      if (receiverSockets.size === 0) {
         socket.emit('callResponse', { success: false, msg: 'User is offline' });
         return;
       }
@@ -74,7 +70,7 @@ export function registerCallEvents(io: SocketIOServer, socket: Socket) {
         conversationId: data.conversationId,
         receiverName: receiver?.name || 'You',
       };
-      receiverSockets.forEach(target => target.emit('incomingCall', incomingCallData));
+      io.to(data.receiverId).emit('incomingCall', incomingCallData);
       socket.emit('callInitiated', { success: true, callId: call._id, roomId: data.roomId });
       socket.emit('callResponse', { success: true });
     } catch (error) {
