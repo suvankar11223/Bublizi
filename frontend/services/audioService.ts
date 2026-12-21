@@ -74,7 +74,7 @@ class AudioService {
     apiBaseUrl: string
   ): Promise<{ audioUrl: string }> {
     try {
-      const normalizedApiUrl = apiBaseUrl.replace(/\\/+$/, '');
+      const normalizedApiUrl = apiBaseUrl.replace(/\/+$/, '');
       const fullUrl = `${normalizedApiUrl}/upload/voice`;
       const token = await AsyncStorage.getItem('token');
       if (!token) {
