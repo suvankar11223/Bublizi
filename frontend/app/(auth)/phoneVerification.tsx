@@ -21,7 +21,7 @@ export default function PhoneVerificationScreen() {
   
   const router = useRouter();
   const { token, refreshUser } = useAuth();
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -149,7 +149,7 @@ export default function PhoneVerificationScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.container}>
-        <BackButton router={router} />
+        <BackButton />
         
         <View style={styles.content}>
           <Text style={styles.title}>
@@ -171,11 +171,9 @@ export default function PhoneVerificationScreen() {
                 maxLength={10}
                 autoFocus
               />
-              <Button
-                title={loading ? 'Sending...' : 'Send OTP'}
-                onPress={handleSendOTP}
-                loading={loading}
-              />
+              <Button onPress={handleSendOTP} loading={loading}>
+                <Text style={styles.buttonText}>{loading ? 'Sending...' : 'Send OTP'}</Text>
+              </Button>
             </>
           ) : (
             <>
@@ -187,11 +185,9 @@ export default function PhoneVerificationScreen() {
                 maxLength={6}
                 autoFocus
               />
-              <Button
-                title={loading ? 'Verifying...' : 'Verify OTP'}
-                onPress={handleVerifyOTP}
-                loading={loading}
-              />
+              <Button onPress={handleVerifyOTP} loading={loading}>
+                <Text style={styles.buttonText}>{loading ? 'Verifying...' : 'Verify OTP'}</Text>
+              </Button>
               
               <TouchableOpacity
                 onPress={handleResendOTP}
@@ -235,10 +231,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 20,
   },
-  title: {
+  buttonText: {\n    color: colors.neutral900,\n    fontSize: 16,\n    fontWeight: '700',\n  },\n  title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: theme.colors.text,
+    color: colors.text,
     marginBottom: 8,
   },
   subtitle: {
