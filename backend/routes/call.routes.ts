@@ -50,7 +50,10 @@ router.get("/:callId", authenticateToken, validateObjectId('callId'), async (req
     const { callId } = req.params;
     if (!userId) return res.status(401).json({ success: false, msg: 'Authenticated user record not found' });
 
-    const call = await Call.findById(callId)
+    const call = await Call.findOne({
+      _id: callId,
+      $or: [{ callerId: userId }, { receiverId: userId }],
+    })
       .populate("callerId", "name avatar email")
       .populate("receiverId", "name avatar email")
       .populate("conversationId", "name avatar");
@@ -59,17 +62,6 @@ router.get("/:callId", authenticateToken, validateObjectId('callId'), async (req
       return res.status(404).json({
         success: false,
         msg: "Call not found",
-      });
-    }
-
-    // Verify user is part of this call
-    const callerIdStr = call.callerId?.toString() || '';
-    const receiverIdStr = call.receiverId?.toString() || '';
-    
-    if (callerIdStr !== userId && receiverIdStr !== userId) {
-      return res.status(403).json({
-        success: false,
-        msg: "Not authorized to view this call",
       });
     }
 
@@ -92,22 +84,12 @@ router.delete("/:callId", authenticateToken, validateObjectId('callId'), async (
     const userId = (req as any).userId;
     const { callId } = req.params;
 
-    const call = await Call.findById(callId);
+    const call = await Call.findOne({ _id: callId, callerId: userId });
 
     if (!call) {
       return res.status(404).json({
         success: false,
         msg: "Call not found",
-      });
-    }
-
-    // Only the caller can delete the call record
-    const callerIdStr = call.callerId?.toString() || '';
-    
-    if (callerIdStr !== userId) {
-      return res.status(403).json({
-        success: false,
-        msg: "Not authorized to delete this call",
       });
     }
 
