@@ -231,7 +231,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 20,
   },
-  buttonText: {\n    color: colors.neutral900,\n    fontSize: 16,\n    fontWeight: '700',\n  },\n  title: {
+  buttonText: {
+    color: colors.neutral900,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  title: {
     fontSize: 28,
     fontWeight: 'bold',
     color: colors.text,
