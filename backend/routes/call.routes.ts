@@ -9,14 +9,18 @@ const router = express.Router();
 router.get("/history", authenticateToken, async (req, res) => {
   try {
     const userId = (req as any).userId;
-    const { limit = "20", offset = "0" } = req.query;
+    if (!userId) return res.status(401).json({ success: false, msg: 'Authenticated user record not found' });
+    const requestedLimit = Number.parseInt(String(req.query.limit ?? '20'), 10);
+    const requestedOffset = Number.parseInt(String(req.query.offset ?? '0'), 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 20;
+    const offset = Number.isFinite(requestedOffset) ? Math.max(requestedOffset, 0) : 0;
 
     const calls = await Call.find({
       $or: [{ callerId: userId }, { receiverId: userId }],
     })
       .sort({ createdAt: -1 })
-      .skip(Number(offset))
-      .limit(Number(limit))
+      .skip(offset)
+      .limit(limit)
       .populate("callerId", "name avatar email")
       .populate("receiverId", "name avatar email")
       .populate("conversationId", "name avatar");
@@ -44,6 +48,7 @@ router.get("/:callId", authenticateToken, validateObjectId('callId'), async (req
   try {
     const userId = (req as any).userId;
     const { callId } = req.params;
+    if (!userId) return res.status(401).json({ success: false, msg: 'Authenticated user record not found' });
 
     const call = await Call.findById(callId)
       .populate("callerId", "name avatar email")
