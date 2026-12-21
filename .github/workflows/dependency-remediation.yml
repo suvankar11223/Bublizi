@@ -21,7 +21,7 @@ jobs:
           node-version: 22
       - name: Apply non-breaking backend security updates
         working-directory: backend
-        run: npm audit fix
+        run: npm audit fix || true
       - name: Apply non-breaking frontend security updates
         working-directory: frontend
         run: npm audit fix
@@ -32,6 +32,7 @@ jobs:
           git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: apply non-breaking dependency security updates"
+            git pull --rebase origin fix/security-hardening
             git push origin fix/security-hardening
           else
             echo "No non-breaking dependency updates were available."
