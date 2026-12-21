@@ -1,7 +1,8 @@
-import { Dimensions, ImageBackground, Platform, View, StatusBar } from 'react-native'
+import { Dimensions, ImageBackground, Platform, View, StatusBar as NativeStatusBar } from 'react-native'
 import React from 'react'
 import { ScreenWrapperProps } from '@/types'
 import { colors } from '@/constants/theme'
+import { StatusBar } from 'expo-status-bar'
 
 const {height} = Dimensions.get('window')
 
@@ -12,7 +13,7 @@ const ScreenWrapper = ({
   isModal=false,
   bgOpacity=1,
 }:ScreenWrapperProps) => {
-  let paddingTop = Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 40;
+  let paddingTop = Platform.OS === 'android' ? (NativeStatusBar.currentHeight || 0) : 40;
   let paddingBottom = 0;
   
   if(isModal){
@@ -39,7 +40,7 @@ const ScreenWrapper = ({
           style
         ]}
       >
-        <StatusBar barStyle={'light-content'} backgroundColor={'transparent'}/>
+        <StatusBar style="light" />
         {children}
       </View>
     </ImageBackground>
