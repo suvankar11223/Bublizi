@@ -22,6 +22,7 @@ interface RateLimitResult {
   remaining: number;
   resetIn: number;
   blocked?: boolean;
+  unavailable?: boolean;
   blockExpiresIn?: number;
 }
 
@@ -121,7 +122,17 @@ class RedisRateLimiter {
         key,
       });
       
-      // Fail open - allow request if Redis fails
+      // In production, never bypass authentication rate limits when Redis is unavailable.
+      if (process.env.NODE_ENV === 'production') {
+        return {
+          allowed: false,
+          remaining: 0,
+          resetIn: 60,
+          unavailable: true,
+        };
+      }
+
+      // Local development may continue without Redis.
       return {
         allowed: true,
         remaining: maxRequests,
