@@ -7,6 +7,15 @@
 import { io as ioClient, Socket } from 'socket.io-client';
 import fetch from 'node-fetch';
 
+interface ApiResponse {
+  success?: boolean;
+  msg?: string;
+  data?: {
+    accessToken?: string;
+    user?: { id?: string };
+  };
+}
+
 const API_URL = process.env.API_URL || 'http://localhost:3000';
 const SOCKET_URL = process.env.SOCKET_URL || 'http://localhost:3000';
 
@@ -141,7 +150,7 @@ async function testHttpValidation(token: string): Promise<void> {
     const res = await fetch(`${API_URL}/api/call/invalid-id`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 400 && data.msg?.includes('Invalid')) {
       logTest('2.1: Reject invalid ObjectId in GET /api/call/:callId', true);
@@ -157,7 +166,7 @@ async function testHttpValidation(token: string): Promise<void> {
     const res = await fetch(`${API_URL}/api/user/messages/bad-id`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 400 && data.msg?.includes('Invalid')) {
       logTest('2.2: Reject invalid ObjectId in GET /api/user/messages/:conversationId', true);
@@ -179,7 +188,7 @@ async function testHttpValidation(token: string): Promise<void> {
       },
       body: JSON.stringify({ phones: hugePhoneArray }),
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 400 && data.msg?.includes('Too many')) {
       logTest('2.3: Reject >10K phones in contact sync', true);
@@ -201,7 +210,7 @@ async function testHttpValidation(token: string): Promise<void> {
       },
       body: JSON.stringify({ phones: invalidPhones }),
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 400 && data.msg?.includes('No valid')) {
       logTest('2.4: Reject invalid phone numbers in contact sync', true);
@@ -245,7 +254,7 @@ async function testTokenRefresh(): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: 'definitely-not-valid' }),
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 401 || (data.success === false && data.msg?.includes('Invalid'))) {
       logTest('3.2: Refresh rejects invalid token', true);
@@ -315,7 +324,7 @@ async function testFileUpload(token: string): Promise<void> {
       headers: { Authorization: `Bearer ${token}` },
       body: formData as any,
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (res.status === 400 && data.msg?.includes('No file')) {
       logTest('5.1: Reject upload without file', true);
@@ -452,7 +461,7 @@ async function runAllTests() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: testEmail, password: testPassword }),
     });
-    const data = await res.json();
+    const data = await res.json() as ApiResponse;
     
     if (data.success && data.data?.accessToken) {
       token = data.data.accessToken;
