@@ -48,7 +48,7 @@ async function testMessagePersistenceDuringNetworkFailure(): Promise<TestResult>
       transports: ['websocket'],
     });
 
-    await new Promise((resolve) => socket.on('connect', resolve));
+    await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
     console.log('✓ Socket connected');
 
     const tempId = `test_${Date.now()}_${Math.random()}`;
@@ -140,7 +140,7 @@ async function testIdempotency(): Promise<TestResult> {
       transports: ['websocket'],
     });
 
-    await new Promise((resolve) => socket.on('connect', resolve));
+    await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
     console.log('✓ Socket connected');
 
     const tempId = `test_idempotency_${Date.now()}_${Math.random()}`;
@@ -224,7 +224,7 @@ async function testACKSpeed(): Promise<TestResult> {
       transports: ['websocket'],
     });
 
-    await new Promise((resolve) => socket.on('connect', resolve));
+    await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
     console.log('✓ Socket connected');
 
     const measurements: number[] = [];
@@ -332,7 +332,7 @@ async function testWorkerResilience(): Promise<TestResult> {
       transports: ['websocket'],
     });
 
-    await new Promise((resolve) => socket.on('connect', resolve));
+    await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
     console.log('✓ Socket connected');
 
     const tempIds: string[] = [];
