@@ -17,6 +17,7 @@ interface Props {
 
 export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingChange }: Props) {
   const isCancelledRef = useRef(false);
+  const releaseRequestedRef = useRef(false);
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingStartTimeRef = useRef(0);
   const [recordingSecs, setRecordingSecs] = useState(0);
@@ -32,15 +33,28 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
 
   const startRecording = async () => {
     if (isStartedRef.current) return; // prevent double start
-    
+    releaseRequestedRef.current = false;
+
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (releaseRequestedRef.current) return;
+
       const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (releaseRequestedRef.current) return;
       if (!permission.granted) {
         throw new Error('Audio recording permission not granted');
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      if (releaseRequestedRef.current) {
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+        return;
+      }
+
       await audioRecorder.prepareToRecordAsync();
+      if (releaseRequestedRef.current) {
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+        return;
+      }
       audioRecorder.record();
       recordingStartTimeRef.current = Date.now();
       
@@ -121,7 +135,10 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
 
       <Pressable
         onPressIn={startRecording}   // start on press down
-        onPressOut={stopRecording}   // stop on release — NOT onPress
+        onPressOut={() => {
+        releaseRequestedRef.current = true;
+        void stopRecording();
+      }}   // stop on release — NOT onPress
         delayLongPress={0}
       >
         <Animated.View style={[
