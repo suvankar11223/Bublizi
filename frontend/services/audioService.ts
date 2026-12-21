@@ -1,5 +1,6 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 class AudioService {
   private player: AudioPlayer | null = null;
@@ -82,14 +83,31 @@ class AudioService {
       }
 
       const formData = new FormData();
-      const filename = `voice_${Date.now()}.m4a`;
-      const fileObj: any = {
-        uri,
-        name: filename,
-        type: 'audio/m4a',
-      };
+      const recordingId = Date.now();
 
-      formData.append('audio', fileObj);
+      if (Platform.OS === 'web') {
+        // Expo's HIGH_QUALITY web preset records WebM, not M4A.
+        const recordingResponse = await fetch(uri);
+        if (!recordingResponse.ok) {
+          throw new Error('Could not read the browser voice recording');
+        }
+        const recordingBlob = await recordingResponse.blob();
+        if (recordingBlob.size === 0) {
+          throw new Error('The browser voice recording is empty');
+        }
+        const webAudioBlob = recordingBlob.type
+          ? recordingBlob
+          : new Blob([recordingBlob], { type: 'audio/webm' });
+        formData.append('audio', webAudioBlob, `voice_${recordingId}.webm`);
+      } else {
+        const fileObj: any = {
+          uri,
+          name: `voice_${recordingId}.m4a`,
+          type: 'audio/m4a',
+        };
+        formData.append('audio', fileObj);
+      }
+
       formData.append('duration', String(duration));
 
       const response = await fetch(fullUrl, {
