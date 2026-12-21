@@ -1,6 +1,7 @@
 import { Server as SocketIOServer, Socket } from "socket.io";
 import Conversation from "../modals/Conversation";
 import Message from "../modals/Message";
+import User from "../modals/userModal.js";
 import { generateAIResponse, containsAIMention, AI_BOT_ID } from './aiService.js';
 import { verifyConversationAccess, verifyMessageOwnership } from '../middleware/socketOwnership.js';
 import { checkSocketRateLimit } from '../middleware/socketRateLimit.js';
@@ -144,6 +145,21 @@ export function registerChatEvents(io: SocketIOServer, socket: Socket) {
         return;
       }
 
+      // Never allow a client to create a conversation that excludes its authenticated identity.
+      const requestedParticipants = Array.isArray(data?.participants)
+        ? [...new Set(data.participants.map((id: unknown) => String(id)))]
+        : [];
+      if (!data || !['direct', 'group'].includes(data.type) ||
+          requestedParticipants.length < 2 ||
+          requestedParticipants.length > 100 ||
+          requestedParticipants.some((id: string) => !/^[a-fA-F0-9]{24}$/.test(id)) ||
+          !requestedParticipants.includes(String(userId)) ||
+          (data.type === 'direct' && requestedParticipants.length !== 2)) {
+        socket.emit("newConversation", { success: false, msg: "Invalid conversation participants" });
+        return;
+      }
+      data.participants = requestedParticipants;
+
       if (data.type === 'direct') {
         console.log("Checking for existing direct conversation...");
         // check if already exists
@@ -253,7 +269,7 @@ export function registerChatEvents(io: SocketIOServer, socket: Socket) {
   socket.on("newMessage", async (data) => {
     console.log('=== NEW MESSAGE EVENT ===');
     console.log('From:', (socket as any).userEmail);
-    console.log('Content:', data.content);
+    console.log('Content:', typeof data?.content === 'string' ? data.content.slice(0, 200) : '[non-text]');
     console.log('Has attachment:', !!data.attachment);
     
     try {
@@ -278,6 +294,27 @@ export function registerChatEvents(io: SocketIOServer, socket: Socket) {
       
       // Use sanitized data
       const sanitizedData = validationResult.sanitized || data;
+
+      const authenticatedUserId = String((socket as any).userId || '');
+      if (!authenticatedUserId ||
+          !await verifyConversationAccess(socket, String(sanitizedData.conversationId || ''))) {
+        socket.emit("newMessage", { success: false, msg: "You are not a participant in this conversation" });
+        return;
+      }
+
+      // Sender identity and profile fields are derived from the verified session/database,
+      // never from client-supplied payload fields.
+      const authenticatedSender = await User.findById(authenticatedUserId).select('name avatar');
+      if (!authenticatedSender) {
+        socket.emit("newMessage", { success: false, msg: "Authenticated user not found" });
+        return;
+      }
+      sanitizedData.sender = {
+        ...(sanitizedData.sender || {}),
+        id: authenticatedUserId,
+        name: authenticatedSender.name || 'User',
+        avatar: authenticatedSender.avatar || '',
+      };
 
       // ── STEP 2: IDEMPOTENCY CHECK (CRITICAL FIX #2) ────────────────────────
       if (sanitizedData.tempId) {
