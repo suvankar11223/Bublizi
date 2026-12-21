@@ -36,7 +36,12 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
     releaseRequestedRef.current = false;
 
     try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      // Haptics are optional; a device-level haptics failure must not block recording.
+      try {
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } catch (hapticsError) {
+        console.warn('[VoiceRecorder] Haptics unavailable:', hapticsError);
+      }
       if (releaseRequestedRef.current) return;
 
       const permission = await AudioModule.requestRecordingPermissionsAsync();
@@ -77,6 +82,19 @@ export function VoiceRecorder({ onVoiceSend, onCancel, isRecording, onRecordingC
       console.error('[VoiceRecorder] Start recording error:', err);
       isStartedRef.current = false;
       onRecordingChange(false);
+
+      // Restore the shared audio session even if preparation failed after
+      // switching the device into recording mode.
+      try {
+        await audioRecorder.stop();
+      } catch {
+        // The recorder may not have started; there is nothing to stop.
+      }
+      try {
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      } catch (resetError) {
+        console.error('[VoiceRecorder] Failed to restore playback audio mode:', resetError);
+      }
     }
   };
 
