@@ -1,4 +1,6 @@
-import { Router } from "expo-router";
+import { useRouter } from "expo-router";
+
+export type Router = ReturnType<typeof useRouter>;
 import { ReactNode } from "react";
 import {
   TextInput,
