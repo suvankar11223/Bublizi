@@ -72,131 +72,126 @@ export function registerWebRTCEvents(io: SocketIOServer, socket: Socket) {
     }
   });
 
-  // Forward WebRTC offer to the other person in the room
-  socket.on('webrtcOffer', ({ roomId, offer }) => {
-    console.log(`[WebRTC] Forwarding offer in room ${roomId}`);
-    socket.to(roomId).emit('webrtcOffer', { offer });
-  });
-
-  // Forward WebRTC answer to the other person in the room
-  socket.on('webrtcAnswer', ({ roomId, answer }) => {
-    console.log(`[WebRTC] Forwarding answer in room ${roomId}`);
-    socket.to(roomId).emit('webrtcAnswer', { answer });
-  });
-
-  // Forward ICE candidates
-  socket.on('webrtcIce', ({ roomId, candidate }) => {
-    socket.to(roomId).emit('webrtcIce', { candidate });
-  });
-
-  // End call room
-  socket.on('endCallRoom', async ({ roomId, callData }) => {
-    console.log(`[WebRTC] ========== END CALL ROOM ==========`);
-    console.log(`[WebRTC] Room ID: ${roomId}`);
-    console.log(`[WebRTC] Call data received:`, JSON.stringify(callData, null, 2));
-    console.log(`[WebRTC] Has conversationId:`, !!callData?.conversationId);
-    console.log(`[WebRTC] Has callerId:`, !!callData?.callerId);
-    
-    // Create call message if call data provided
-    if (callData && callData.conversationId && callData.callerId) {
-      try {
-        const { conversationId, callerId, duration, callType, status } = callData;
-        
-        console.log(`[WebRTC] ✅ All required fields present`);
-        console.log(`[WebRTC] Creating call message for conversation ${conversationId}`);
-        console.log(`[WebRTC] Caller ID: ${callerId}`);
-        console.log(`[WebRTC] Duration: ${duration}s`);
-        console.log(`[WebRTC] Call type: ${callType}`);
-        console.log(`[WebRTC] Status: ${status}`);
-        
-        // Create call message
-        const callMessage = await Message.create({
-          conversationId,
-          senderId: callerId,
-          content: '', // Empty content for call messages
-          isCallMessage: true,
-          callData: {
-            type: callType,
-            duration: duration || 0,
-            status: status || 'completed',
-          },
-        });
-
-        console.log(`[WebRTC] ✅ Call message created in DB:`, callMessage._id);
-        console.log(`[WebRTC] Message details:`, {
-          id: callMessage._id,
-          conversationId: callMessage.conversationId,
-          senderId: callMessage.senderId,
-          isCallMessage: callMessage.isCallMessage,
-          callData: callMessage.callData,
-        });
-
-        // Populate sender info
-        const populatedMessage = await Message.findById(callMessage._id)
-          .populate('senderId', 'name avatar');
-
-        console.log(`[WebRTC] ✅ Message populated with sender info`);
-        console.log(`[WebRTC] Sender name:`, (populatedMessage.senderId as any)?.name);
-
-        // Update conversation's last message
-        await Conversation.findByIdAndUpdate(conversationId, {
-          lastMessage: callMessage._id,
-        });
-
-        console.log(`[WebRTC] ✅ Conversation lastMessage updated`);
-
-        // Emit to all users in conversation
-        const messageData = {
-          success: true,
-          data: {
-            id: populatedMessage._id,
-            conversationId: populatedMessage.conversationId,
-            sender: {
-              id: (populatedMessage.senderId as any)._id,
-              name: (populatedMessage.senderId as any).name,
-              avatar: (populatedMessage.senderId as any).avatar,
-            },
-            content: populatedMessage.content,
-            isCallMessage: populatedMessage.isCallMessage,
-            callData: populatedMessage.callData,
-            createdAt: populatedMessage.createdAt,
-          },
-        };
-
-        console.log(`[WebRTC] Emitting newCallMessage to conversation room ${conversationId}`);
-        io.to(conversationId).emit('newCallMessage', messageData);
-
-        // Also emit directly to both caller and receiver by finding their sockets
-        const conversation = await Conversation.findById(conversationId);
-        if (conversation) {
-          const allSockets = Array.from(io.sockets.sockets.values());
-          console.log(`[WebRTC] Total connected sockets: ${allSockets.length}`);
-          
-          conversation.participants.forEach((participantId: any) => {
-            const participantIdStr = participantId.toString();
-            const participantSockets = allSockets.filter(
-              (s) => (s as any).userId === participantIdStr
-            );
-            
-            console.log(`[WebRTC] Found ${participantSockets.length} sockets for user ${participantIdStr}`);
-            
-            participantSockets.forEach((s) => {
-              console.log(`[WebRTC] Emitting newCallMessage directly to user ${participantIdStr}, socket: ${s.id}`);
-              s.emit('newCallMessage', messageData);
-            });
-          });
-        }
-
-        console.log('[WebRTC] ✅ Call message sent successfully');
-      } catch (err) {
-        console.error('[WebRTC] ❌ Error creating call message:', err);
-      }
-    } else {
-      console.log('[WebRTC] No call data provided, skipping message creation');
+  // Only sockets that joined a verified call room may relay signaling data.
+  const getAuthorizedCall = async (roomId: unknown) => {
+    if (typeof roomId !== 'string' || roomId.length < 1 || roomId.length > 128 || !socket.rooms.has(roomId)) {
+      return null;
     }
-    
-    io.to(roomId).emit('callEnded');
-    socket.leave(roomId);
+    const userId = String((socket as any).userId || '');
+    if (!userId) return null;
+    return Call.findOne({
+      agoraChannel: roomId,
+      $or: [{ callerId: userId }, { receiverId: userId }],
+    });
+  };
+
+  socket.on('webrtcOffer', async ({ roomId, offer } = {}) => {
+    const call = await getAuthorizedCall(roomId);
+    if (!call || !offer || typeof offer !== 'object') {
+      socket.emit('callFailed', { reason: 'Unauthorized or invalid call offer' });
+      return;
+    }
+    socket.to(String(roomId)).emit('webrtcOffer', { offer });
+  });
+
+  socket.on('webrtcAnswer', async ({ roomId, answer } = {}) => {
+    const call = await getAuthorizedCall(roomId);
+    if (!call || !answer || typeof answer !== 'object') {
+      socket.emit('callFailed', { reason: 'Unauthorized or invalid call answer' });
+      return;
+    }
+    socket.to(String(roomId)).emit('webrtcAnswer', { answer });
+  });
+
+  socket.on('webrtcIce', async ({ roomId, candidate } = {}) => {
+    const call = await getAuthorizedCall(roomId);
+    if (!call || !candidate || typeof candidate !== 'object') {
+      socket.emit('callFailed', { reason: 'Unauthorized or invalid ICE candidate' });
+      return;
+    }
+    socket.to(String(roomId)).emit('webrtcIce', { candidate });
+  });
+
+  // The database is authoritative for call participants and conversation metadata.
+  // Client-supplied callData is intentionally ignored.
+  socket.on('endCallRoom', async ({ roomId } = {}) => {
+    try {
+      const call = await getAuthorizedCall(roomId);
+      if (!call) {
+        socket.emit('callFailed', { reason: 'Unauthorized call-room operation' });
+        return;
+      }
+
+      const socketUserId = String((socket as any).userId || '');
+      if (String(call.callerId) === socketUserId && call.conversationId) {
+        const conversation = await Conversation.findOne({
+          _id: call.conversationId,
+          participants: { $all: [call.callerId, call.receiverId] },
+        }).select('_id');
+
+        if (conversation) {
+          const reservation = await Call.findOneAndUpdate(
+            { _id: call._id, callMessageCreatedAt: { $exists: false } },
+            { $set: { callMessageCreatedAt: new Date() } },
+            { new: true }
+          );
+
+          if (reservation) {
+            try {
+              const callMessage = await Message.create({
+                conversationId: conversation._id,
+                senderId: call.callerId,
+                content: '',
+                isCallMessage: true,
+                callData: {
+                  type: call.type,
+                  duration: call.duration || 0,
+                  status: call.status || 'completed',
+                },
+              });
+
+              await Conversation.findByIdAndUpdate(conversation._id, {
+                lastMessage: callMessage._id,
+              });
+
+              const populatedMessage = await Message.findById(callMessage._id)
+                .populate('senderId', 'name avatar');
+              if (populatedMessage) {
+                const sender = populatedMessage.senderId as any;
+                io.to(String(conversation._id)).emit('newCallMessage', {
+                  success: true,
+                  data: {
+                    id: populatedMessage._id,
+                    conversationId: populatedMessage.conversationId,
+                    sender: {
+                      id: sender?._id,
+                      name: sender?.name,
+                      avatar: sender?.avatar,
+                    },
+                    content: populatedMessage.content,
+                    isCallMessage: populatedMessage.isCallMessage,
+                    callData: populatedMessage.callData,
+                    createdAt: populatedMessage.createdAt,
+                  },
+                });
+              }
+            } catch (error) {
+              await Call.updateOne(
+                { _id: call._id },
+                { $unset: { callMessageCreatedAt: 1 } }
+              );
+              throw error;
+            }
+          }
+        }
+      }
+
+      io.to(String(roomId)).emit('callEnded');
+      socket.leave(String(roomId));
+    } catch (error) {
+      console.error('[WebRTC] Failed to end authorized call room:', error);
+      socket.emit('callFailed', { reason: 'Unable to end call room' });
+    }
   });
 
   // PHASE 1 FIX: Clean up timeouts on disconnect to prevent memory leaks
