@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { clerkClient } from '@clerk/express';
 import { verifyToken } from '@clerk/backend';
-import User from '../modals/userModal.js';
+import { syncClerkUser } from '../services/clerkUserSync.js';
 
 export const authenticateToken = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers['authorization'];
@@ -24,20 +24,18 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
         
         // Avoid logging personal profile data or authentication metadata.
         
-        const email = clerkUser.emailAddresses[0]?.emailAddress?.toLowerCase();
-        const mongoUser = await User.findOne({
-          $or: [{ clerkId: clerkUser.id }, ...(email ? [{ email }] : [])],
-        }).select('_id');
+        const mongoUser = await syncClerkUser(clerkUser);
+        const email = mongoUser.email;
 
         (req as any).user = {
           id: clerkUser.id,
           userId: clerkUser.id,
-          mongoId: mongoUser?._id?.toString(),
+          mongoId: mongoUser._id.toString(),
           email,
-          name: clerkUser.firstName || clerkUser.username || 'User',
-          avatar: clerkUser.imageUrl || null,
+          name: mongoUser.name || clerkUser.firstName || clerkUser.username || 'User',
+          avatar: mongoUser.avatar || clerkUser.imageUrl || null,
         };
-        (req as any).userId = mongoUser?._id?.toString();
+        (req as any).userId = mongoUser._id.toString();
         
         
         return next();
