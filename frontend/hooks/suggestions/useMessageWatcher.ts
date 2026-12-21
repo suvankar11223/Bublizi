@@ -1,5 +1,4 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { InteractionManager } from 'react-native';
 import { ConversationProps } from '../../types';
 import { detectAllIntents } from '../../services/suggestions/intentDetector';
 import { linkIntentsAcrossChats } from '../../services/suggestions/crossChatLinker';
@@ -23,7 +22,7 @@ export function useMessageWatcher(conversations: ConversationProps[]) {
       isRunningRef.current = true;
       setProcessing(true);
 
-      InteractionManager.runAfterInteractions(async () => {
+      requestIdleCallback(async () => {
         try {
           // Step 1: Detect intents
           const intents = detectAllIntents(currentConversations);
