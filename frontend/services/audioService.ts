@@ -1,4 +1,5 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 class AudioService {
   private player: AudioPlayer | null = null;
@@ -73,7 +74,13 @@ class AudioService {
     apiBaseUrl: string
   ): Promise<{ audioUrl: string }> {
     try {
-      const fullUrl = `${apiBaseUrl}/api/upload/voice`;
+      const normalizedApiUrl = apiBaseUrl.replace(/\\/+$/, '');
+      const fullUrl = `${normalizedApiUrl}/upload/voice`;
+      const token = await AsyncStorage.getItem('token');
+      if (!token) {
+        throw new Error('Authentication required. Please sign in again.');
+      }
+
       const formData = new FormData();
       const filename = `voice_${Date.now()}.m4a`;
       const fileObj: any = {
@@ -88,6 +95,9 @@ class AudioService {
       const response = await fetch(fullUrl, {
         method: 'POST',
         body: formData,
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (!response.ok) {
