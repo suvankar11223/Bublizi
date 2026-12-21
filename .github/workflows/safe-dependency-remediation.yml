@@ -1,0 +1,38 @@
+name: Safe dependency remediation
+
+on:
+  push:
+    branches: [fix/security-hardening]
+
+permissions:
+  contents: write
+
+jobs:
+  npm-audit-fix:
+    if: contains(github.event.head_commit.message, '[safe-npm-audit-fix]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/security-hardening
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply compatible backend dependency fixes
+        working-directory: backend
+        run: npm audit fix
+      - name: Apply compatible frontend dependency fixes
+        working-directory: frontend
+        run: npm audit fix
+      - name: Commit dependency manifests and lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "security: apply compatible npm audit fixes"
+            git pull --rebase origin fix/security-hardening
+            git push origin fix/security-hardening
+          else
+            echo "No compatible dependency fixes were available."
+          fi
