@@ -12,7 +12,7 @@ import http from 'http';
 import cors from 'cors';
 import compression from 'compression';
 import helmet from 'helmet';
-import mongoSanitize from 'express-mongo-sanitize';
+import { sanitizeRequest } from './middleware/sanitizeRequest.js';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -24,7 +24,7 @@ import { closeIORedisConnections } from './config/redis.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import callRoutes from './routes/call.routes.js';
-import livekitRoutes from './routes/livekit.routes.js';
+import { isAllowedOrigin } from './config/origins.js';
 import uploadRoutes from './routes/upload.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
 import otpRoutes from './routes/otp.routes.js';
@@ -51,18 +51,13 @@ const app = express();
 // FIX #8: SECURITY HARDENING - Protect against common attacks
 // ============================================================================
 
+// One proxy (Render's) sits in front in production. Without this, all users share one rate limit.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
 // Security headers with Helmet.js
 app.use(helmet({
   contentSecurityPolicy: false, // Disable for API server
   crossOriginEmbedderPolicy: false, // Allow embedding for WebRTC
-}));
-
-// Sanitize data to prevent MongoDB injection
-app.use(mongoSanitize({
-  replaceWith: '_', // Replace $ and . with _
-  onSanitize: ({ req, key }) => {
-    console.warn(`[SECURITY] Sanitized key "${key}" in request from ${req.ip}`);
-  },
 }));
 
 // Global rate limiting (100 requests per 15 minutes per IP)
@@ -112,6 +107,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Middleware
 app.use(express.json({ limit: '10mb' })); // FIX #8: Request size limit
 app.use(express.urlencoded({ extended: true, limit: '10mb' })); // FIX #8: Request size limit
+app.use(sanitizeRequest); // must run after the body parsers
 
 // FIX #10: Request timing and metrics
 app.use(requestTimer);
@@ -121,37 +117,11 @@ app.use(smartTimeout);
 
 // CORS configuration for Expo/React Native
 // 🔒 SECURITY FIX: Restrict origins in production
-const configuredOrigins = (process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-const allowedOrigins = configuredOrigins.length > 0
-  ? configuredOrigins
-  : process.env.NODE_ENV === 'production'
-    ? []
-    : ['http://localhost:8081', 'http://localhost:19000', 'http://localhost:19006'];
-
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin) {
-      callback(null, true);
-      return;
-    }
-    
-    // In development, allow all
-    if (process.env.NODE_ENV !== 'production') {
-      callback(null, true);
-      return;
-    }
-    
-    // In production, check whitelist
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      logger.warn('CORS blocked request', { origin });
-      callback(new Error('Not allowed by CORS'));
-    }
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    logger.warn('CORS blocked request', { origin });
+    callback(new Error('Not allowed by CORS'));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -200,7 +170,6 @@ app.get('/api/discover', (_req, res) => {
 app.use('/api/auth', authLimiter, authRoutes); // FIX #8: Apply stricter rate limiting to auth
 app.use('/api/user', userRoutes);
 app.use('/api/calls', callRoutes);
-app.use('/api/livekit', livekitRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/otp', otpRoutes);

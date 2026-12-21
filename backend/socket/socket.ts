@@ -13,6 +13,7 @@ import { registerWebRTCEvents } from './webrtcEvents.js';
 import Conversation from '../modals/Conversation';
 import { clerkClient } from '@clerk/express';
 import { verifyToken } from '@clerk/backend';
+import { isAllowedOrigin } from '../config/origins.js';
 import { syncClerkUser } from '../services/clerkUserSync.js';
 import User from '../modals/userModal.js';
 import { presenceService } from '../services/presenceService.js';
@@ -29,21 +30,10 @@ const clerkUserCache = new Map<string, {
 }>();
 
 export const initializeSocket = (server: Server): SocketIOServer => {
-  const configuredOrigins = (process.env.CORS_ORIGIN || '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  const allowedOrigins = configuredOrigins.length > 0
-    ? configuredOrigins
-    : process.env.NODE_ENV === 'production'
-      ? []
-      : ['http://localhost:8081', 'http://localhost:19000', 'http://localhost:19006'];
-
   const io = new SocketIOServer(server, {
     cors: {
       origin: (origin, callback) => {
-        // Native clients and server-to-server requests may not send an Origin header.
-        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        if (isAllowedOrigin(origin)) return callback(null, true);
         logger.warn('Socket.IO CORS origin rejected', { origin });
         return callback(new Error('Origin not allowed by CORS'), false);
       },

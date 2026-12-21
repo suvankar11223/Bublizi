@@ -18,6 +18,8 @@ const REQUIRED_ENV_VARS = [
   'MONGO_URI',
   'JWT_SECRET',
   'PORT',
+  'STREAM_API_KEY',
+  'STREAM_API_SECRET',
 ] as const;
 
 /**

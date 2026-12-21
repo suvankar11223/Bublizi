@@ -24,13 +24,13 @@ A React Native chat app with real-time messaging, voice and video calls, and an 
 | Background jobs | BullMQ with retries and a dead-letter queue |
 | Sign-in | Clerk and Firebase phone verification |
 
-- **No duplicate messages:** each message carries a temporary ID, and Redis rejects the same ID for five minutes. If Redis is down, messages still go through without this check.
+- **No duplicate messages:** each message carries a temporary ID, and Redis rejects the same ID for five minutes. A second attempt with the same ID is acknowledged but not saved twice.
 - **Private rooms:** the server checks that a user belongs to a conversation or call before letting them send to it.
 - **AI outages:** a circuit breaker and a 15-second timeout keep a slow Gemini response from blocking chat.
 
 ## Run it locally
 
-You need Node.js 22.13 or newer, MongoDB, Redis (Upstash works), and accounts for Clerk, Firebase and Cloudinary. AI replies also need a Gemini API key.
+You need Node.js 24.12 or newer, MongoDB, Redis (Upstash works), and accounts for Clerk, Stream, Firebase and Cloudinary. AI replies also need a Gemini API key.
 
 1. Start the API:
 
@@ -55,9 +55,13 @@ You need Node.js 22.13 or newer, MongoDB, Redis (Upstash works), and accounts fo
 
 ## Checks
 
-- `npm test` in `backend` runs the module and voice-upload checks.
+- `npm test` in `backend` runs the module, voice-upload, access and request-sanitizing checks.
 - `npx tsc --noEmit` checks types in either folder.
 - `GET /health`, `/ready`, `/live` and `/stats` report on a running API.
+
+## Deploying
+
+In production the API won't start without Redis, `MONGO_URI`, `PORT`, `STREAM_API_KEY`, `STREAM_API_SECRET`, `JWT_SECRET` and `JWT_REFRESH_SECRET` (32 characters or more each), `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and an HTTPS `CORS_ORIGIN`. Monitoring pages are open only to users listed in `ADMIN_USER_IDS`.
 
 ## Security
 

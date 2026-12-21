@@ -305,7 +305,7 @@ export function createIORedisConnection(): Redis | null {
     // Add TLS configuration for Upstash
     if (useTLS) {
       config.tls = {
-        rejectUnauthorized: true, // Upstash uses self-signed certs
+        rejectUnauthorized: true,
       };
     }
 

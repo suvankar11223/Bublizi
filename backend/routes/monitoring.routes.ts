@@ -10,12 +10,13 @@ import { getQueueStats } from '../config/bullmq.js';
 import { getRateLimitStats } from '../middleware/socketRateLimit.js';
 import { getMetrics, getSystemMetrics, getActiveConnections } from '../middleware/metrics.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 import mongoose from 'mongoose';
 
 const router = Router();
 
 // Queue statistics (protected - requires auth)
-router.get('/queue/stats', authenticateToken, async (_req: Request, res: Response) => {
+router.get('/queue/stats', authenticateToken, requireAdmin, async (_req: Request, res: Response) => {
   try {
     const queueStats = await getQueueStats();
     
@@ -36,7 +37,7 @@ router.get('/queue/stats', authenticateToken, async (_req: Request, res: Respons
 });
 
 // Rate limit statistics (protected - requires auth)
-router.get('/ratelimit/stats', authenticateToken, async (_req: Request, res: Response) => {
+router.get('/ratelimit/stats', authenticateToken, requireAdmin, async (_req: Request, res: Response) => {
   try {
     const stats = await getRateLimitStats();
     
@@ -98,7 +99,7 @@ router.get('/system/health', async (_req: Request, res: Response) => {
 // ============================================================================
 
 // Get DLQ statistics
-router.get('/dlq/stats', authenticateToken, async (_req: Request, res: Response) => {
+router.get('/dlq/stats', authenticateToken, requireAdmin, async (_req: Request, res: Response) => {
   try {
     const { getDeadLetterQueue } = await import('../config/bullmq.js');
     const dlq = getDeadLetterQueue();
@@ -140,7 +141,7 @@ router.get('/dlq/stats', authenticateToken, async (_req: Request, res: Response)
 });
 
 // Get recent DLQ jobs
-router.get('/dlq/jobs', authenticateToken, async (req: Request, res: Response) => {
+router.get('/dlq/jobs', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
   try {
     const { getDeadLetterQueue } = await import('../config/bullmq.js');
     const dlq = getDeadLetterQueue();
@@ -186,7 +187,7 @@ router.get('/dlq/jobs', authenticateToken, async (req: Request, res: Response) =
 });
 
 // Retry a DLQ job
-router.post('/dlq/retry/:jobId', authenticateToken, async (req: Request, res: Response) => {
+router.post('/dlq/retry/:jobId', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
   try {
     const jobIdParam = req.params.jobId;
     const jobId = Array.isArray(jobIdParam) ? jobIdParam[0] : jobIdParam;
@@ -234,7 +235,7 @@ router.post('/dlq/retry/:jobId', authenticateToken, async (req: Request, res: Re
 });
 
 // Clear all completed DLQ jobs
-router.delete('/dlq/clear-completed', authenticateToken, async (_req: Request, res: Response) => {
+router.delete('/dlq/clear-completed', authenticateToken, requireAdmin, async (_req: Request, res: Response) => {
   try {
     const { getDeadLetterQueue } = await import('../config/bullmq.js');
     const dlq = getDeadLetterQueue();
@@ -267,7 +268,7 @@ router.delete('/dlq/clear-completed', authenticateToken, async (_req: Request, r
 // ============================================================================
 
 // Get all circuit breaker states
-router.get('/circuit-breakers', authenticateToken, (_req: Request, res: Response) => {
+router.get('/circuit-breakers', authenticateToken, requireAdmin, (_req: Request, res: Response) => {
   try {
     const {
       clerkCircuitBreaker,
@@ -299,7 +300,7 @@ router.get('/circuit-breakers', authenticateToken, (_req: Request, res: Response
 // ============================================================================
 
 // Get comprehensive performance metrics
-router.get('/metrics', authenticateToken, (_req: Request, res: Response) => {
+router.get('/metrics', authenticateToken, requireAdmin, (_req: Request, res: Response) => {
   try {
     const metrics = getMetrics();
     const activeConnections = getActiveConnections();
@@ -323,7 +324,7 @@ router.get('/metrics', authenticateToken, (_req: Request, res: Response) => {
 });
 
 // Get system metrics only
-router.get('/metrics/system', authenticateToken, (_req: Request, res: Response) => {
+router.get('/metrics/system', authenticateToken, requireAdmin, (_req: Request, res: Response) => {
   try {
     const systemMetrics = getSystemMetrics();
     const activeConnections = getActiveConnections();
@@ -400,7 +401,7 @@ websocket_connections_active ${activeConnections}
 // ============================================================================
 
 // Reset a specific circuit breaker
-router.post('/circuit-breakers/:name/reset', authenticateToken, (req: Request, res: Response) => {
+router.post('/circuit-breakers/:name/reset', authenticateToken, requireAdmin, (req: Request, res: Response) => {
   try {
     const nameParam = req.params.name;
     const name = Array.isArray(nameParam) ? nameParam[0] : nameParam;
@@ -443,7 +444,7 @@ router.post('/circuit-breakers/:name/reset', authenticateToken, (req: Request, r
 });
 
 // Reset all circuit breakers
-router.post('/circuit-breakers/reset-all', authenticateToken, (_req: Request, res: Response) => {
+router.post('/circuit-breakers/reset-all', authenticateToken, requireAdmin, (_req: Request, res: Response) => {
   try {
     const { resetAllCircuitBreakers } = require('../utils/circuitBreaker.js');
     resetAllCircuitBreakers();
