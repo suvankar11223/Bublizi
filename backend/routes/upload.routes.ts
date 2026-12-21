@@ -14,7 +14,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 }, // 10MB, exactly one file
   fileFilter: (_req, file, callback) => {
-    const supportedTypes = new Set(['audio/mp4', 'audio/m4a', 'audio/x-m4a']);
+    const supportedTypes = new Set(['audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/webm']);
     if (!supportedTypes.has(file.mimetype.toLowerCase())) {
       callback(null, false);
       return;
