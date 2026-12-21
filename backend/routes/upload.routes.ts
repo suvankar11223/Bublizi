@@ -73,7 +73,7 @@ router.post('/voice', authenticateToken, upload.single('audio'), validateFileUpl
 
     // Cloudinary stores audio assets under resource_type=video.
     // Resolve only after both the input stream and Cloudinary upload finish.
-try {
+    try {
       const result = await new Promise<any>((resolve, reject) => {
         const destination = cloudinary.uploader.upload_stream(
           {
