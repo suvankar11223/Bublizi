@@ -5,7 +5,7 @@ import { geminiCircuitBreaker } from '../utils/circuitBreaker.js';
 // Singleton Gemini client
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 const model = genAI.getGenerativeModel({
-  model: 'gemini-1.5-flash',
+  model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   safetySettings: [
     { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
     { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
