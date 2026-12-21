@@ -1,6 +1,6 @@
 import { SuggestionAction, SuggestionCard } from '../../types/suggestions';
 import { Alert } from 'react-native';
-import { Router } from 'expo-router';
+import type { Router } from '../../types';
 
 export interface ActionContext {
   router?: Router;
