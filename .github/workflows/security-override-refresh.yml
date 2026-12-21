@@ -1,4 +1,5 @@
 name: Security override lockfile refresh
+# One-time lockfile refresh for patched transitive dependency versions.
 
 on:
   push:
