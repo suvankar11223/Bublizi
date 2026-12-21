@@ -1,4 +1,5 @@
 name: Safe dependency remediation
+# One-time safe npm audit remediation; does not force major-version upgrades.
 
 on:
   push:
