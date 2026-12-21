@@ -1,4 +1,5 @@
 name: Backend lockfile refresh
+# One-time lockfile regeneration for patched Clerk SDK.
 
 on:
   push:
