@@ -287,11 +287,16 @@ export const initializeSocket = (server: Server): SocketIOServer => {
       });
 
       if (userId) {
-        await presenceService.setOffline(userId);
-        socket.broadcast.emit('userOffline', { userId });
-        
+        // A user may still be connected from another device or another app instance.
+        presenceService.stopHeartbeat(userId, socket.id);
+        const remainingSockets = await io.in(String(userId)).allSockets();
+        if (remainingSockets.size === 0) {
+          await presenceService.setOffline(String(userId));
+          socket.broadcast.emit('userOffline', { userId });
+        }
+
         const stats = await presenceService.getStats();
-        console.log(`[Online] User ${userId} OFFLINE. Heartbeats: ${stats.heartbeatsActive}`);
+        console.log(`[Online] User ${userId} disconnected. Remaining sockets: ${remainingSockets.size}. Heartbeats: ${stats.heartbeatsActive}`);
       }
 
       io.emit("userStatusChanged", {
