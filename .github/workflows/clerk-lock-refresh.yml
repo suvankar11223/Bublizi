@@ -1,4 +1,5 @@
 name: Clerk lockfile refresh
+# One-time lockfile regeneration for the supported Clerk Express SDK migration.
 
 on:
   push:
